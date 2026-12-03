@@ -69,6 +69,8 @@ and the 3D view shows white frames. OpenGL doesn't use that path.
 
 The launcher enforces it: before each start it sets `driverOptionId` to `VirtualDeviceGLCore` in
 `AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml` (a UTF-16 file).
+A fresh install has no such line (Fusion writes it only after a change in Preferences), so the
+launcher adds it, inside `<BootstrapOptionsGroup>`. The previous file is kept as `.bak`.
 To test DirectX 11 anyway: `FUSION_OPENGL=0 fusion360`.
 
 ## Wayland

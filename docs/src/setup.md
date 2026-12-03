@@ -99,21 +99,14 @@ fusion360
   prefix. **Don't press Ctrl+C.**
 - Click **Sign In** and log in in the browser; it hands back automatically (the sign-in link
   uses the same mode as the running Fusion).
-- *Preferences → General → Graphics driver* → **OpenGL** once. A fresh install has no setting
-  until you change it; after that the launcher keeps it on OpenGL.
+- Nothing to set for graphics: from the second start the launcher puts Fusion on **OpenGL**
+  (check: *Preferences → General → Graphics driver*).
 - Close Fusion and run `fusion360 --kill` (Fusion is single-instance; a lingering XWayland
   session would be reused). From now on `fusion360` starts in native Wayland, signed in.
 - With Fusion open, `fusion360-check` should say *Fusion is running on the NVIDIA GPU*.
 
 If Fusion asks you to sign in again later (signed out, login expired), do it in XWayland mode:
 `fusion360 --kill`, `FUSION_WAYLAND=0 fusion360`, sign in, close, `fusion360 --kill`.
-
-**Fonts** (only if text looks broken, e.g. toolbar text with cut-off capitals):
-
-```bash
-fusion360 --kill
-fusion360 --winetricks corefonts tahoma gdiplus fontsmooth=rgb
-```
 
 ## Daily use
 

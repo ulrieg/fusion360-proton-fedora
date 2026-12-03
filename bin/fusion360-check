@@ -70,7 +70,7 @@ if [ -f "$PREFIX_FILE" ]; then
     case "$DRV" in
       VirtualDeviceGLCore) ok "graphics driver: OpenGL" ;;
       VirtualDeviceDx11)   bad "graphics driver: DirectX 11 (white flashes) - start Fusion with fusion360 to reset it" ;;
-      "")                  bad "graphics driver: never chosen (Fusion default) - set OpenGL once in Preferences > General > Graphics driver" ;;
+      "")                  bad "graphics driver: not in the file yet - the next start with fusion360 adds OpenGL" ;;
       *)                   bad "graphics driver: $DRV (expected VirtualDeviceGLCore = OpenGL)" ;;
     esac
   fi

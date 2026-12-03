@@ -84,21 +84,28 @@ fi
 
 # Force Fusion's graphics driver to OpenGL: DirectX 11 gives white flashes under Proton
 # (its shared textures fail). The setting lives in a UTF-16 XML file, so convert, edit, convert back.
+# A fresh install has no driverOptionId line (Fusion only writes it once it's changed in
+# Preferences), so add it: inside <BootstrapOptionsGroup>, or as a new group if that's missing too.
+DRIVER_LINE='<driverOptionId ToolTip="The driver used to display the graphics" UserName="Graphics driver" Value="VirtualDeviceGLCore"/>'
+BOOTSTRAP_GROUP='<BootstrapOptionsGroup SchemaVersion="2" ToolTip="Special preferences that require the application be restarted after a change." UserName="Bootstrap">'
 force_opengl() {
   [ "${FUSION_OPENGL:-1}" = 1 ] || return 0
-  local opts="$OPTS"
-  [ -n "$opts" ] || return 0                      # first start: Fusion hasn't written it yet
-  local xml
+  local opts="$OPTS" xml new
+  [ -n "$opts" ] || return 0                      # first start: Fusion hasn't written the file yet
   xml="$(iconv -f UTF-16 -t UTF-8 "$opts")" || return 0
   grep -q 'driverOptionId[^>]*Value="VirtualDeviceGLCore"' <<<"$xml" && return 0   # already OpenGL
-  if ! grep -q 'driverOptionId' <<<"$xml"; then
-    # Fresh install: Fusion only writes the setting after it's changed once in Preferences
-    echo "fusion360: graphics driver not set yet - choose OpenGL once in Preferences > General > Graphics driver"
+  if grep -q '<driverOptionId' <<<"$xml"; then                       # set before: change the value
+    new="$(sed 's/\(<driverOptionId[^>]*Value="\)[^"]*"/\1VirtualDeviceGLCore"/' <<<"$xml")"
+  elif grep -q '<BootstrapOptionsGroup[^>]*[^/]>' <<<"$xml"; then     # group exists: add the line
+    new="$(sed "s|\(<BootstrapOptionsGroup[^>]*[^/]>\)|\1\n    $DRIVER_LINE|" <<<"$xml")"
+  elif grep -q '</OptionGroups>' <<<"$xml"; then                     # no group: add group + line
+    new="$(sed "s|</OptionGroups>|  $BOOTSTRAP_GROUP\n    $DRIVER_LINE</BootstrapOptionsGroup>\n</OptionGroups>|" <<<"$xml")"
+  else
+    echo "fusion360: unknown options file layout - choose OpenGL in Preferences > General > Graphics driver"
     return 0
   fi
-  { printf '\xff\xfe'
-    sed 's/\(<driverOptionId[^>]*Value="\)[^"]*"/\1VirtualDeviceGLCore"/' <<<"$xml" | iconv -f UTF-8 -t UTF-16LE
-  } > "$opts.tmp" && mv "$opts.tmp" "$opts"
+  cp "$opts" "$opts.bak"                          # keep the previous version
+  { printf '\xff\xfe'; iconv -f UTF-8 -t UTF-16LE <<<"$new"; } > "$opts.tmp" && mv "$opts.tmp" "$opts"
   echo "fusion360: graphics driver set to OpenGL"
 }
 

@@ -3,6 +3,7 @@
 ## 1. White flashes in the 3D view — done
 - [x] Cause: DirectX 11 shared textures fail under Proton → launcher forces OpenGL
 - [x] `fusion360-check` reports the graphics driver
+- [ ] Test: launcher adds the OpenGL line on a fresh install (no Preferences click)
 
 ## 2. Boxes outside Fusion — solved by native Wayland
 - [x] XWayland issue (same with GE-Proton 10 and 11) → native Wayland is the default now
