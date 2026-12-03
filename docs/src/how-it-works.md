@@ -3,7 +3,7 @@
 ## The two phases
 
 ```text
-Install (once):  Steam → GE-Proton10-32 → Fusion downloader → Wine prefix with Fusion → save prefix path
+Install (once):  Steam → GE-Proton11-16 → Fusion downloader → Wine prefix with Fusion → save prefix path
 Daily:           menu icon → fusion360 → proton run → Fusion
 ```
 
@@ -13,7 +13,8 @@ set the environment and run the newest `Fusion360.exe` with Proton.
 ## Proton and the prefix
 
 - **Proton** = Wine + DXVK. Translates Windows calls to Linux; not an emulator or VM.
-- **GE-Proton10-32 is pinned** — the version the original guide was proven on. Upgrade on a branch.
+- **GE-Proton11-16 is pinned** in `bin/fusion360` — tested with Fusion and the Wine Wayland driver.
+  Test newer releases with `PROTON_VERSION=<new> FUSION_PREFIX=<copy> fusion360` before switching.
 - **Prefix** = a fake Windows `C:` drive. The Client Downloader installs Fusion **per user**:
 
 ```text
@@ -68,10 +69,23 @@ To test DirectX 11 anyway: `FUSION_OPENGL=0 fusion360`.
 
 ## Wayland
 
-The desktop stays Wayland; Fusion runs under **XWayland** automatically.
-Proton's native Wayland mode (`PROTON_ENABLE_WAYLAND=1`) was tested: **black 3D view** — not used.
+Fusion runs with **Wine's native Wayland driver** (`PROTON_ENABLE_WAYLAND=1`, on by default).
+XWayland mode is kept as a fallback: `FUSION_WAYLAND=0 fusion360`.
 
-Wine window settings (`fusion360 --winecfg` → *Graphics*) on GNOME:
+| | Native Wayland (default) | XWayland (fallback) |
+|---|---|---|
+| How it draws | Wine Wayland driver | Wine X11 driver → XWayland |
+| Boxes outside Fusion | none (pop-ups belong to the window) | yes (pop-ups escape as X11 windows) |
+| Moving between screens | works | awkward (Super+Shift+←/→) |
+| Window frame | Windows-style title bar (GNOME doesn't draw frames for Wayland apps) | GNOME / Wine |
+| Known issue | 3D view black for a while on resize and on "+"; recovers on its own | slower start with GE-Proton 11 |
+
+Both use OpenGL; DirectX 11 has the same resize problem in Wayland mode.
+GE-Proton10-32 was tested too: its Wayland mode showed a black Home tab, so this project uses the 11 series.
+
+**Workaround for the resize issue:** keep Fusion maximised (Super+↑) and give it a moment after "+".
+
+Wine window settings for XWayland mode (`fusion360 --winecfg` → *Graphics*):
 
 | Setting | Value |
 |---|---|

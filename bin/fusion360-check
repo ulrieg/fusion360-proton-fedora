@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # fusion360-check - check every part of the setup and report what's broken
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton10-32}"
+PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"   # keep in sync with bin/fusion360
 STEAMROOT="$HOME/.steam/steam"
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 ok()  { echo "  [ OK ] $*"; }
 bad() { echo "  [FAIL] $*"; }
 
 echo "Host: Fedora $(rpm -E %fedora), session: $XDG_SESSION_TYPE"
+if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
+  echo "  [info] mode: native Wayland (FUSION_WAYLAND=0 for XWayland)"
+else
+  echo "  [info] mode: XWayland"
+fi
 
 echo "NVIDIA GPU"
 if command -v nvidia-smi >/dev/null; then

@@ -19,10 +19,14 @@
 | "Your system settings, firewall… preventing sign in" | You signed in from the Steam install session. Close it, use `fusion360` |
 | Sign-in doesn't return | `./install.sh`; check `xdg-open` is `/usr/bin/xdg-open`; or `fusion360 'adskidmgr://…'` |
 | "Executable not found" | Fusion update moved files — check the `find` path in `bin/fusion360` |
-| "Proton not found" | reinstall GE-Proton10-32 or change `PROTON_VERSION` |
+| "Proton not found" | reinstall GE-Proton11-16-x86_64 or change `PROTON_VERSION` |
 | Long silence on first `fusion360` | normal (Proton updating the prefix) — don't Ctrl+C |
 | White flashes in the 3D view | DirectX 11 in use — the launcher forces OpenGL; check you didn't start with `FUSION_OPENGL=0` |
-| Boxes over other apps / Firefox | open issue — see `TODO.md` (kill test, Z-window Proton) |
+| Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
+| Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
+| Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
+| GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
+| GE-Proton 11 download is 9 bytes | file names have `-x86_64`; see [Setup](setup.md) |
 | Black 3D view | switch OpenGL ↔ DirectX 11 |
 | Slow, not in `nvidia-smi` | running on Intel — check the NVIDIA block in `bin/fusion360` |
 | Generic icon | install Fusion first, then `./install.sh` again |
@@ -33,25 +37,37 @@
 Experiment on a copy of the prefix, never the real one:
 
 ```bash
-mkdir -p ~/umu-test
-cp -a "$(cat ~/.config/fusion360-proton/prefix)" ~/umu-test/fusion-copy
-PROTON_VERSION=<other-proton> FUSION_PREFIX=~/umu-test/fusion-copy fusion360
+mkdir -p ~/fusion-tests
+cp -a "$(cat ~/.config/fusion360-proton/prefix)" ~/fusion-tests/prefix-copy
+PROTON_VERSION=<other-proton> FUSION_PREFIX=~/fusion-tests/prefix-copy fusion360
 ```
 
 Same routine every time: new design → sketch + extrude → orbit/move for a minute →
 switch to Firefox and back. Note freezes, white flashes, boxes.
 Don't sign in from the copy — the browser hands the link to the real prefix.
+To stop a test session, give `--kill` the same variables:
+`PROTON_VERSION=<other-proton> FUSION_PREFIX=~/fusion-tests/prefix-copy fusion360 --kill`
 
-## Docs
+## Maintaining with git
 
-```bash
-sudo dnf install mdbook
-mdbook serve docs --open
-```
+The repo is the source of truth; `./install.sh` regenerates the installed copies.
+
+- **Fix:** `fusion360-check` → edit → `./install.sh` → test → log below → `git commit -am "Fix: …"`
+- **Experiment:** on a branch (`git switch -c experiments`); back with `git switch main && ./install.sh`
+- **Docs:** `sudo dnf install mdbook`, `mdbook serve docs --open`
 
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — Clean install on GE-Proton11-16, native Wayland by default.** Dropped
+GE-Proton10-32 and the prefix copy; one prefix, `FUSION_WAYLAND=0` as XWayland fallback.
+
+**2026-12-03 — Native Wayland mode.** GE-Proton11-16 + `PROTON_ENABLE_WAYLAND=1` + OpenGL:
+no boxes, moves between screens, Home works, starts faster. 3D view goes black for a while on
+resize and on "+" (same with DirectX 11; refresh rate 100/60 Hz makes no difference).
+GE-Proton11-16 in XWayland mode: same as 10-32 but slower start, still boxes.
+10-32 in Wayland mode: black Home tab. → Added `FUSION_WAYLAND=1` mode.
 
 **2026-12-03 — White flashes.** Not the GPU (same on Intel via `FUSION_GPU=intel`), not the
 navigation bar. `PROTON_LOG=1` showed DXVK shared-texture failures in DirectX 11 mode
@@ -68,4 +84,4 @@ navigation bar. `PROTON_LOG=1` showed DXVK shared-texture failures in DirectX 11
 **2026-12-01 — libheif i686 conflict.** `dnf install steam` failed with Updates repo off →
 install with `--enable-repo=updates`.
 
-Versions: Fedora 44 GNOME Wayland · NVIDIA 620.73.04, RTX 4060 Laptop · GE-Proton10-32
+Versions: Fedora 44 GNOME Wayland · NVIDIA 620.73.04, RTX 4060 Laptop · GE-Proton11-16 (earlier: 10-32)

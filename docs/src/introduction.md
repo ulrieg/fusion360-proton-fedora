@@ -6,14 +6,13 @@ This project is adapted from **coolio986's** guide
 handlers and Wine window settings.
 
 It runs **Autodesk Fusion** on **Fedora 44 Workstation (GNOME, Wayland)** on a hybrid laptop
-(Intel iGPU + **NVIDIA RTX 4060**), using **GE-Proton**. Fusion runs on the NVIDIA GPU; the
-desktop stays on Wayland.
+(Intel iGPU + **NVIDIA RTX 4060**), using **GE-Proton 11** with Wine's native Wayland driver. Fusion runs on the NVIDIA GPU.
 
 > **Unsupported workaround.** Autodesk doesn't support Linux. Fusion, Proton, driver or
 > Fedora updates can break it — [Troubleshooting](troubleshooting.md) covers how to fix it.
 
 ```text
-RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine prefix → Fusion → XWayland → GNOME
+RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
 ```
 
 ## Changes from the original guide
@@ -21,6 +20,7 @@ RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine 
 | Original | This project |
 |---|---|
 | Fedora 43, KDE Plasma | Fedora 44, GNOME |
+| GE-Proton10-32 on XWayland | GE-Proton11-16, native Wayland (XWayland as fallback) |
 | Two launchers (Fusion + Identity Manager) | One `fusion360` launcher |
 | Fixed path to Fusion's folder | Finds the newest Fusion version after updates |
 | No GPU selection | Forces the NVIDIA GPU (PRIME offload) |
@@ -31,9 +31,9 @@ RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine 
 
 | Works | Known issues |
 |---|---|
-| Install, sign-in, modelling (OpenGL mode) | DirectX 11 mode: white flashes — use OpenGL |
-| Runs on the NVIDIA GPU | Small Fusion windows/boxes showing over other apps |
-| Launch from the app menu | Occasional freezes |
+| Install, sign-in, modelling (OpenGL, forced by the launcher) | DirectX 11: white flashes — not used |
+| Runs on the NVIDIA GPU, native Wayland: no boxes, multi-screen | 3D view black for a while on resize / "+" |
+| XWayland fallback (`FUSION_WAYLAND=0`) | XWayland: small boxes showing over other apps |
 
 Open issues and next steps are in `TODO.md` at the repo root.
 

@@ -1,12 +1,12 @@
 # Fusion 360 on Fedora 44 (GNOME · Wayland · NVIDIA hybrid laptop)
 
-Run Autodesk Fusion on Fedora 44 Workstation with GE-Proton10-32, on the NVIDIA GPU of a
-hybrid laptop. The desktop stays on Wayland; Fusion runs under XWayland.
+Run Autodesk Fusion on Fedora 44 Workstation with GE-Proton11-16 and Wine's native Wayland
+driver, on the NVIDIA GPU of a hybrid laptop.
 
 > **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
 
 ```text
-RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine prefix → Fusion → XWayland → GNOME
+RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
 ```
 
 ## Documentation
@@ -25,7 +25,8 @@ Diagrams: `docs/how-it-works.drawio`. Open issues: [TODO.md](TODO.md).
 
 ```bash
 ./install.sh          # install/refresh launcher, menu entry, sign-in handler, icon
-fusion360             # start Fusion
+fusion360             # start Fusion (native Wayland)
+FUSION_WAYLAND=0 fusion360   # XWayland fallback
 fusion360 --winecfg   # Wine settings
 fusion360 --kill      # stop a hung Fusion
 fusion360-check       # find what's broken

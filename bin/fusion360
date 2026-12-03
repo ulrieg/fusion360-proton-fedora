@@ -5,16 +5,23 @@
 #   fusion360 --winecfg        open Wine settings for the Fusion prefix
 #   fusion360 --kill           stop everything running in the Fusion prefix
 #
-# For experiments, override per run without editing this file:
-#   PROTON_VERSION=GE-Proton10-Fusion FUSION_PREFIX=~/umu-test/fusion-copy fusion360
+# Runs in native Wayland mode by default (Wine's Wayland driver, no XWayland).
+#
+# Overrides per run, without editing this file:
+#   FUSION_WAYLAND=0 fusion360      fall back to XWayland mode (Wine X11 driver)
 #   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
 #   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
+#   PROTON_VERSION=<other> FUSION_PREFIX=<prefix> fusion360   test another Proton / prefix
 
 # ---- settings you may need to change after an update ----
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton10-32}"
+PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"
 STEAMROOT="$HOME/.steam/steam"
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------
+
+if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
+  export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
+fi
 
 PROTON="$STEAMROOT/compatibilitytools.d/$PROTON_VERSION/proton"
 [ -x "$PROTON" ] || { echo "Proton not found: $PROTON" >&2; exit 1; }
