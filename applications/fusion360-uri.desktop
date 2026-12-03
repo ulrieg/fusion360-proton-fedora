@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Autodesk Fusion 360 link handler
+Comment=Receives adsk:// and adskidmgr:// links from the browser (sign-in)
+Exec=@BIN@/fusion360 %u
+Terminal=false
+Type=Application
+MimeType=x-scheme-handler/adsk;x-scheme-handler/adskidmgr;
+NoDisplay=true

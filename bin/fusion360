@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# fusion360 - run Autodesk Fusion (or its helpers) from the Steam / GE-Proton prefix
+#   fusion360                  start Fusion (on the NVIDIA GPU)
+#   fusion360 adskidmgr://...  hand a sign-in link to Autodesk Identity Manager
+#   fusion360 --winecfg        open Wine settings for the Fusion prefix
+#   fusion360 --kill           stop everything running in the Fusion prefix
+#
+# For experiments, override per run without editing this file:
+#   PROTON_VERSION=GE-Proton10-Fusion FUSION_PREFIX=~/umu-test/fusion-copy fusion360
+
+# ---- settings you may need to change after an update ----
+PROTON_VERSION="${PROTON_VERSION:-GE-Proton10-32}"
+STEAMROOT="$HOME/.steam/steam"
+PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
+# ----------------------------------------------------------
+
+PROTON="$STEAMROOT/compatibilitytools.d/$PROTON_VERSION/proton"
+[ -x "$PROTON" ] || { echo "Proton not found: $PROTON" >&2; exit 1; }
+
+if [ -n "$FUSION_PREFIX" ]; then
+  PREFIX="$FUSION_PREFIX"
+else
+  [ -f "$PREFIX_FILE" ] || { echo "No prefix saved in $PREFIX_FILE" >&2; exit 1; }
+  PREFIX="$(cat "$PREFIX_FILE")"
+fi
+
+# Proton outside Steam + Fusion tweaks
+export STEAM_COMPAT_DATA_PATH="$PREFIX"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAMROOT"
+export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
+export DXVK_ASYNC=1
+export NO_AT_BRIDGE=1
+export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
+
+# Run on the NVIDIA RTX GPU, not the Intel integrated GPU (hybrid laptop / PRIME offload)
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia       # OpenGL mode (GLX)
+export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
+export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
+NV_EGL=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+[ -f "$NV_EGL" ] && export __EGL_VENDOR_LIBRARY_FILENAMES="$NV_EGL"   # OpenGL mode (EGL)
+
+case "${1:-}" in
+  --winecfg) exec "$PROTON" run winecfg ;;
+  --kill)    export WINEPREFIX="$PREFIX/pfx"
+             exec "$(dirname "$PROTON")/files/bin/wineserver" -k ;;
+  adskidmgr:*)
+    EXE="$(find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit)" ;;
+  *)
+    # Fusion lives in .../webdeploy/production/<hash>/ (per-user AppData).
+    # Each update adds a new <hash> folder, so pick the newest exe.
+    EXE="$(find "$PREFIX/pfx/drive_c" -path '*/webdeploy/production/*/Fusion360.exe' \
+             -printf '%T@ %p\n' 2>/dev/null \
+           | sort -n | tail -n1 | cut -d' ' -f2-)" ;;
+esac
+
+[ -n "$EXE" ] || { echo "Executable not found - run fusion360-check" >&2; exit 1; }
+exec "$PROTON" run "$EXE" "$@"

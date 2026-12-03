@@ -1,0 +1,52 @@
+# Fusion 360 on Fedora 44 (GNOME · Wayland · NVIDIA hybrid laptop)
+
+Run Autodesk Fusion on Fedora 44 Workstation with GE-Proton10-32, on the NVIDIA GPU of a
+hybrid laptop. The desktop stays on Wayland; Fusion runs under XWayland.
+
+> **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
+
+```text
+RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine prefix → Fusion → XWayland → GNOME
+```
+
+## Documentation
+
+| Page | Contents |
+|---|---|
+| [Introduction](docs/src/introduction.md) | status, changes from the original guide |
+| [Setup](docs/src/setup.md) | prerequisites, install, first start, daily use |
+| [How it works](docs/src/how-it-works.md) | prefix, launcher, NVIDIA, graphics, Wayland, sign-in |
+| [Troubleshooting & maintenance](docs/src/troubleshooting.md) | known problems, safe testing, git, fix log |
+
+Read as a book: `sudo dnf install mdbook && mdbook serve docs --open`.
+Diagrams: `docs/how-it-works.drawio`. Open issues: [TODO.md](TODO.md).
+
+## Quick reference
+
+```bash
+./install.sh          # install/refresh launcher, menu entry, sign-in handler, icon
+fusion360             # start Fusion
+fusion360 --winecfg   # Wine settings
+fusion360 --kill      # stop a hung Fusion
+fusion360-check       # find what's broken
+```
+
+## Layout
+
+```text
+bin/fusion360            launcher
+bin/fusion360-check      health check
+applications/*.desktop   menu entry + adsk:// / adskidmgr:// handler (templates)
+install.sh               installs the above into ~/.local
+docs/                    mdBook, diagrams
+TODO.md                  open issues and next steps
+```
+
+## Acknowledgements
+
+Based on **coolio986's** [Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma](https://github.com/coolio986/Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma)
+(GPL-3.0). Changes are listed in the [Introduction](docs/src/introduction.md).
+
+## License
+
+GPL-3.0 — see [LICENSE](LICENSE).

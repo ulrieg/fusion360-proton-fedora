@@ -1,0 +1,12 @@
+[book]
+title = "Fusion 360 on Fedora 44 (GNOME · Wayland · NVIDIA)"
+description = "How this setup works, how to install it, and how to fix it when an update breaks it"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"   # generated HTML; ignored by git
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
