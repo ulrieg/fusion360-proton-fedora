@@ -54,8 +54,8 @@ if [ -f "$PREFIX_FILE" ]; then
   PREFIX="$(cat "$PREFIX_FILE")"; ok "prefix -> $PREFIX"
   N="$(find "$PREFIX/pfx/drive_c" -path '*/webdeploy/production/*/Fusion360.exe' 2>/dev/null | wc -l)"
   [ "$N" -gt 0 ] && ok "Fusion360.exe found ($N version folders)" \
-                 || bad "Fusion360.exe not found; elsewhere: $(find "$PREFIX/pfx" -name Fusion360.exe 2>/dev/null | head -n1)"
-  find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit 2>/dev/null | grep -q . \
+                 || bad "Fusion360.exe not found; elsewhere: $(find "$PREFIX/pfx/drive_c" -name Fusion360.exe 2>/dev/null | head -n1)"
+  find "$PREFIX/pfx/drive_c" -name AdskIdentityManager.exe -print -quit 2>/dev/null | grep -q . \
     && ok "AdskIdentityManager.exe found" || bad "AdskIdentityManager.exe missing"
 
   # Graphics driver setting (UTF-16 XML); the launcher forces OpenGL before each start

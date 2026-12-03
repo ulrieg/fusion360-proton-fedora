@@ -136,7 +136,7 @@ case "${1:-}" in
     pkill -f 'Fusion360.exe|AdskIdentityManager.exe|FusionLauncher.exe' 2>/dev/null
     exit 0 ;;
   adskidmgr:*)
-    EXE="$(find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit)" ;;
+    EXE="$(find "$PREFIX/pfx/drive_c" -name AdskIdentityManager.exe -print -quit)" ;;
   *)
     force_opengl
     # Fusion lives in .../webdeploy/production/<hash>/ (per-user AppData).
