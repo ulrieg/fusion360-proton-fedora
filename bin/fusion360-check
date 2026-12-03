@@ -37,6 +37,23 @@ if [ -f "$PREFIX_FILE" ]; then
                  || bad "Fusion360.exe not found; elsewhere: $(find "$PREFIX/pfx" -name Fusion360.exe 2>/dev/null | head -n1)"
   find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit 2>/dev/null | grep -q . \
     && ok "AdskIdentityManager.exe found" || bad "AdskIdentityManager.exe missing"
+
+  # Graphics driver setting (UTF-16 XML); the launcher forces OpenGL before each start
+  OPTS="$(find "$PREFIX/pfx/drive_c/users" \
+            -path '*/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml' \
+            -print -quit 2>/dev/null)"
+  if [ -z "$OPTS" ]; then
+    echo "  [info] graphics driver: not set yet (start Fusion once)"
+  else
+    DRV="$(iconv -f UTF-16 -t UTF-8 "$OPTS" 2>/dev/null \
+           | sed -n 's/.*<driverOptionId[^>]*Value="\([^"]*\)".*/\1/p' | head -n1)"
+    case "$DRV" in
+      VirtualDeviceGLCore) ok "graphics driver: OpenGL" ;;
+      VirtualDeviceDx11)   bad "graphics driver: DirectX 11 (white flashes) - start Fusion with fusion360 to reset it" ;;
+      "")                  echo "  [info] graphics driver: no setting in $OPTS" ;;
+      *)                   bad "graphics driver: $DRV (expected VirtualDeviceGLCore = OpenGL)" ;;
+    esac
+  fi
 else
   bad "no prefix file at $PREFIX_FILE"
 fi
