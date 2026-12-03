@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # fusion360-check - check every part of the setup and report what's broken
 PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"   # keep in sync with bin/fusion360
-STEAMROOT="$HOME/.steam/steam"
+PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 ok()  { echo "  [ OK ] $*"; }
 bad() { echo "  [FAIL] $*"; }
@@ -36,10 +36,18 @@ else
   echo "  [info] start Fusion and re-run this to check which GPU it uses"
 fi
 
-echo "Steam / Proton"
-command -v steam >/dev/null && ok "steam installed" || bad "steam not installed"
-[ -x "$STEAMROOT/compatibilitytools.d/$PROTON_VERSION/proton" ] \
-  && ok "$PROTON_VERSION present" || bad "$PROTON_VERSION missing"
+echo "umu / Proton"
+if command -v umu-run >/dev/null; then
+  ok "umu-run $(umu-run --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -n1)"
+else
+  bad "umu-run not found (build umu-launcher with --user-install)"
+fi
+[ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] \
+  && ok "$PROTON_VERSION present" || bad "$PROTON_VERSION missing in $PROTON_DIR"
+ls -d "$HOME"/.local/share/umu/steamrt* >/dev/null 2>&1 \
+  && ok "Steam Linux Runtime: $(basename "$(ls -d "$HOME"/.local/share/umu/steamrt* | head -n1)")" \
+  || echo "  [info] Steam Linux Runtime not downloaded yet (umu fetches it on first start)"
+[ -n "$LD_LIBRARY_PATH" ] && echo "  [info] LD_LIBRARY_PATH is set in this shell (the launcher clears it)"
 
 echo "Fusion prefix"
 if [ -f "$PREFIX_FILE" ]; then

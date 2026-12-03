@@ -6,6 +6,7 @@
 |---|---|
 | Fedora 44, RPM Fusion free + nonfree | `dnf repolist \| grep rpmfusion` |
 | NVIDIA driver working | `nvidia-smi` shows the RTX 4060 |
+| A mouse with a clickable wheel (middle button) | `sudo libinput debug-events` shows `BTN_MIDDLE` when pressing the wheel |
 | Autodesk account with a Fusion licence | — |
 | ~15 GB free disk space | `df -h ~` |
 
@@ -35,6 +36,23 @@ tar -xf GE-Proton11-16-x86_64.tar.gz -C ~/.steam/steam/compatibilitytools.d/
 ```
 
 Restart Steam afterwards (`steam -shutdown`, start again) or it won't appear in the dropdown.
+
+**umu-launcher** runs Proton inside the Steam Linux Runtime container, like Steam does — the
+launcher uses it for every start. Build it as a single file in `~/.local/bin` (needs only
+Python, git, make):
+
+```bash
+mkdir -p ~/src && cd ~/src
+git clone https://github.com/Open-Wine-Components/umu-launcher.git
+cd umu-launcher
+git checkout "$(git describe --tags --abbrev=0)"    # latest release, not the dev branch
+./configure.sh --user-install
+make install
+umu-run --help
+```
+
+The first Fusion start downloads the Steam Linux Runtime (~several hundred MB) into
+`~/.local/share/umu`.
 
 ## 3. Install Fusion through Steam
 
@@ -87,14 +105,6 @@ FUSION_WAYLAND=0 fusion360
   (native Wayland) starts signed in.
 - With Fusion open, `fusion360-check` should say *Fusion is running on the NVIDIA GPU*.
 
-**Fonts** (only if text looks broken):
-
-```bash
-fusion360 --kill
-P=~/.steam/steam/compatibilitytools.d/GE-Proton11-16-x86_64/files/bin
-WINE="$P/wine" WINESERVER="$P/wineserver" WINEPREFIX="$(cat ~/.config/fusion360-proton/prefix)/pfx" \
-  winetricks -q allfonts gdiplus fontsmooth=rgb
-```
 
 ## Daily use
 
@@ -103,7 +113,10 @@ WINE="$P/wine" WINESERVER="$P/wineserver" WINEPREFIX="$(cat ~/.config/fusion360-
 | `fusion360` / menu entry | start Fusion (native Wayland) |
 | `FUSION_WAYLAND=0 fusion360` | start Fusion in XWayland mode (fallback) |
 | `fusion360 --winecfg` | Wine settings |
+| `fusion360 --winetricks <verbs>` | install Windows components/fonts into the prefix |
 | `fusion360 --kill` | stop a hung Fusion |
 | `fusion360-check` | find what's broken |
 
-Keep Steam installed and never delete the `compatdata/<id>` folder — that's your Fusion install.
+Steam is only used to run the installer; daily starts go through umu. Keep the
+`compatdata/<id>` folder — that's your Fusion install. Start `fusion360` from a terminal
+without an active Python venv, or use the menu entry (the launcher clears `LD_LIBRARY_PATH`).

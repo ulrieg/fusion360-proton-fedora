@@ -20,6 +20,9 @@
 | Sign-in doesn't return | `./install.sh`; check `xdg-open` is `/usr/bin/xdg-open`; or `fusion360 'adskidmgr://…'` |
 | "Executable not found" | Fusion update moved files — check the `find` path in `bin/fusion360` |
 | "Proton not found" | reinstall GE-Proton11-16-x86_64 or change `PROTON_VERSION` |
+| "umu-run not found" | build umu-launcher (see [Setup](setup.md)); `~/.local/bin` must be on `PATH` |
+| `MESA-EGL: … failed to create dri2 screen` | harmless: Mesa tries the NVIDIA card first, NVIDIA's driver takes over |
+| Odd crashes when started from a VS Code / venv terminal | venv CUDA libs in `LD_LIBRARY_PATH`; the launcher clears it — or start from the menu |
 | Long silence on first `fusion360` | normal (Proton updating the prefix) — don't Ctrl+C |
 | White flashes in the 3D view | DirectX 11 in use — the launcher forces OpenGL; check you didn't start with `FUSION_OPENGL=0` |
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
@@ -63,6 +66,10 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — umu instead of direct `proton run`.** umu-launcher 1.4.4 + GE-Proton11-16 in
+the steamrt4 container: same behaviour as before (resize black view unchanged), ProtonFixes
+now run. Found a Python venv's CUDA libs leaking in via `LD_LIBRARY_PATH` → launcher clears it.
 
 **2026-12-03 — Window frame in Wayland mode.** winecfg "decorate" off: no change. Wine draws
 its own frame under the Wayland driver; GNOME has no server-side decorations. Upstream limitation

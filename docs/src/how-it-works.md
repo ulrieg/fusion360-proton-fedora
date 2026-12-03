@@ -4,11 +4,13 @@
 
 ```text
 Install (once):  Steam → GE-Proton11-16 → Fusion downloader → Wine prefix with Fusion → save prefix path
-Daily:           menu icon → fusion360 → proton run → Fusion
+Daily:           menu icon → fusion360 → umu-run → Steam Linux Runtime → Proton → Fusion
 ```
 
-Steam is only used to build the prefix. After that `fusion360` does what Steam would:
-set the environment and run the newest `Fusion360.exe` with Proton.
+Steam is only used to build the prefix. After that `fusion360` uses **umu-launcher**, which
+does what Steam does: download the **Steam Linux Runtime** (a container with the libraries
+Proton is built for), run Proton inside it and apply Proton's per-app fixes. GE-Proton
+officially supports running outside Steam only this way.
 
 ## Proton and the prefix
 
@@ -26,13 +28,15 @@ Each Fusion update adds a new `<hash>` folder, so the launcher picks the newest.
 
 ## The launcher (`bin/fusion360`), top to bottom
 
-1. **Settings** — `PROTON_VERSION`, `STEAMROOT`, `PREFIX_FILE`. `PROTON_VERSION` and
+1. **Settings** — `PROTON_VERSION`, `PROTON_DIR`, `PREFIX_FILE`. `PROTON_VERSION` and
    `FUSION_PREFIX` can be overridden per run for experiments.
-2. **Proton env** — `STEAM_COMPAT_*` (so Proton runs without Steam) + the original guide's
-   Fusion fixes (`PROTON_USE_WINED3D=0`, `DXVK_ASYNC=1`, `NO_AT_BRIDGE=1`, `bcp47langs` override).
-3. **NVIDIA env** — see below.
-4. **Argument** — `--winecfg`, `--kill`, `adskidmgr:*` → Identity Manager, else force OpenGL and start Fusion.
-5. **`proton run`** the chosen exe.
+2. **umu env** — `WINEPREFIX` (folder containing `pfx/`), `PROTONPATH`, `GAMEID=umu-default`,
+   plus the original guide's Fusion fixes (`PROTON_USE_WINED3D=0`, `DXVK_ASYNC=1`,
+   `NO_AT_BRIDGE=1`, `bcp47langs` override) and Wayland mode.
+3. **NVIDIA env** — see below (no EGL override: the runtime sets up the NVIDIA driver itself).
+4. **Argument** — `--winecfg`, `--winetricks`, `--kill`, `adskidmgr:*` → Identity Manager,
+   else force OpenGL and start Fusion.
+5. **`umu-run`** the chosen exe.
 
 `install.sh` copies the scripts to `~/.local/bin`, writes the `.desktop` files, registers the
 sign-in link handlers and extracts Fusion's icon.
@@ -44,7 +48,7 @@ PRIME render offload sends Fusion to the RTX:
 
 ```bash
 __NV_PRIME_RENDER_OFFLOAD=1          # render on NVIDIA
-__GLX_VENDOR_LIBRARY_NAME=nvidia     # OpenGL
+__GLX_VENDOR_LIBRARY_NAME=nvidia     # OpenGL (GLX)
 __VK_LAYER_NV_optimus=NVIDIA_only    # Vulkan
 DXVK_FILTER_DEVICE_NAME=NVIDIA       # DirectX 11 via DXVK
 ```

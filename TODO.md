@@ -20,11 +20,12 @@
       server-side decorations → upstream limitation (Wine bugs 56726, 58271); watch those bugs
 - [ ] Dock grouping: find Fusion's Wayland app id for the menu entry
 
-## 5. Remove Steam: run with umu
-- [ ] Build umu (`./configure.sh --user-install && make install`)
-- [ ] Fusion from a prefix copy with `umu-run`
-- [ ] Fresh install without Steam
-- [ ] Switch the launcher to umu; drop Steam from the docs
+## 5. Remove Steam: run with umu (branch `umu`)
+- [x] Build umu 1.4.4 (`--user-install`), steamrt4 runtime downloaded
+- [x] Fusion from a prefix copy with `umu-run`: same as direct Proton
+- [x] Launcher uses `umu-run` (`--winetricks` added, `LD_LIBRARY_PATH` cleared)
+- [ ] Fresh install without Steam: `umu-run` the Client Downloader into a new prefix
+- [ ] Drop Steam from the docs and prerequisites; merge to `main`
 
 ## 6. Flatpak (after 5)
 - [ ] Manifest: umu + launcher + `.desktop` files

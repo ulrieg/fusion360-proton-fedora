@@ -1,30 +1,27 @@
 #!/usr/bin/env bash
-# fusion360 - run Autodesk Fusion (or its helpers) from the Steam / GE-Proton prefix
-#   fusion360                  start Fusion (on the NVIDIA GPU)
-#   fusion360 adskidmgr://...  hand a sign-in link to Autodesk Identity Manager
-#   fusion360 --winecfg        open Wine settings for the Fusion prefix
-#   fusion360 --kill           stop everything running in the Fusion prefix
-#
-# Runs in native Wayland mode by default (Wine's Wayland driver, no XWayland).
+# fusion360 - run Autodesk Fusion with umu-launcher + GE-Proton (no Steam needed at run time)
+#   fusion360                         start Fusion (native Wayland, NVIDIA GPU, OpenGL)
+#   fusion360 adskidmgr://...         hand a sign-in link to Autodesk Identity Manager
+#   fusion360 --winecfg               open Wine settings for the Fusion prefix
+#   fusion360 --winetricks <verbs>    run winetricks in the prefix (e.g. corefonts fontsmooth=rgb)
+#   fusion360 --kill                  stop Fusion and everything else in the prefix
 #
 # Overrides per run, without editing this file:
 #   FUSION_WAYLAND=0 fusion360      fall back to XWayland mode (Wine X11 driver)
 #   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
 #   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
 #   PROTON_VERSION=<other> FUSION_PREFIX=<prefix> fusion360   test another Proton / prefix
+#
+# umu runs Proton inside the Steam Linux Runtime container, like Steam does.
 
 # ---- settings you may need to change after an update ----
 PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"
-STEAMROOT="$HOME/.steam/steam"
+PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"   # real path, works without Steam
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------
 
-if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
-  export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
-fi
-
-PROTON="$STEAMROOT/compatibilitytools.d/$PROTON_VERSION/proton"
-[ -x "$PROTON" ] || { echo "Proton not found: $PROTON" >&2; exit 1; }
+command -v umu-run >/dev/null || { echo "umu-run not found (build umu-launcher, see docs)" >&2; exit 1; }
+[ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] || { echo "Proton not found: $PROTON_DIR/$PROTON_VERSION" >&2; exit 1; }
 
 if [ -n "$FUSION_PREFIX" ]; then
   PREFIX="$FUSION_PREFIX"
@@ -33,26 +30,33 @@ else
   PREFIX="$(cat "$PREFIX_FILE")"
 fi
 
-# Proton outside Steam + Fusion tweaks
-export STEAM_COMPAT_DATA_PATH="$PREFIX"
-export STEAM_COMPAT_CLIENT_INSTALL_PATH="$STEAMROOT"
+# Clean start: libraries from a Python venv/CUDA (LD_LIBRARY_PATH) must not leak into Proton
+unset LD_LIBRARY_PATH
+
+# umu: prefix = folder that contains pfx/, Proton to use, generic app id
+export WINEPREFIX="$PREFIX"
+export PROTONPATH="$PROTON_DIR/$PROTON_VERSION"
+export GAMEID="umu-default"
+
+# Fusion tweaks (from the original guide)
 export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
 export DXVK_ASYNC=1
 export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
 
-# Run on the NVIDIA RTX GPU, not the Intel integrated GPU (hybrid laptop / PRIME offload)
+if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
+  export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
+fi
+
+# Run on the NVIDIA RTX GPU, not the Intel integrated GPU (hybrid laptop / PRIME offload).
+# No EGL vendor override: inside the container the runtime sets up the NVIDIA driver itself.
 if [ "${FUSION_GPU:-nvidia}" = nvidia ]; then
   export __NV_PRIME_RENDER_OFFLOAD=1
   export __GLX_VENDOR_LIBRARY_NAME=nvidia       # OpenGL mode (GLX)
   export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
   export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
-  NV_EGL=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
-  [ -f "$NV_EGL" ] && export __EGL_VENDOR_LIBRARY_FILENAMES="$NV_EGL"   # OpenGL mode (EGL)
 else
-  # Test mode: Intel iGPU. OpenGL uses Intel by default; DXVK would still pick the
-  # discrete NVIDIA GPU, so point it at Intel explicitly.
-  export DXVK_FILTER_DEVICE_NAME="Intel"
+  export DXVK_FILTER_DEVICE_NAME="Intel"        # test mode: Intel iGPU
 fi
 
 # Force Fusion's graphics driver to OpenGL: DirectX 11 gives white flashes under Proton
@@ -67,7 +71,11 @@ force_opengl() {
   local xml
   xml="$(iconv -f UTF-16 -t UTF-8 "$opts")" || return 0
   grep -q 'driverOptionId[^>]*Value="VirtualDeviceGLCore"' <<<"$xml" && return 0   # already OpenGL
-  grep -q 'driverOptionId' <<<"$xml" || return 0
+  if ! grep -q 'driverOptionId' <<<"$xml"; then
+    # Fresh install: Fusion only writes the setting after it's changed once in Preferences
+    echo "fusion360: graphics driver not set yet - choose OpenGL once in Preferences > General > Graphics driver"
+    return 0
+  fi
   { printf '\xff\xfe'
     sed 's/\(<driverOptionId[^>]*Value="\)[^"]*"/\1VirtualDeviceGLCore"/' <<<"$xml" | iconv -f UTF-8 -t UTF-16LE
   } > "$opts.tmp" && mv "$opts.tmp" "$opts"
@@ -75,9 +83,15 @@ force_opengl() {
 }
 
 case "${1:-}" in
-  --winecfg) exec "$PROTON" run winecfg ;;
-  --kill)    export WINEPREFIX="$PREFIX/pfx"
-             exec "$(dirname "$PROTON")/files/bin/wineserver" -k ;;
+  --winecfg)
+    exec umu-run winecfg ;;
+  --winetricks)
+    shift
+    exec umu-run winetricks -q "$@" ;;
+  --kill)
+    WINEPREFIX="$PREFIX/pfx" "$PROTONPATH/files/bin/wineserver" -k 2>/dev/null
+    pkill -f 'Fusion360.exe|AdskIdentityManager.exe|FusionLauncher.exe' 2>/dev/null
+    exit 0 ;;
   adskidmgr:*)
     EXE="$(find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit)" ;;
   *)
@@ -90,4 +104,4 @@ case "${1:-}" in
 esac
 
 [ -n "$EXE" ] || { echo "Executable not found - run fusion360-check" >&2; exit 1; }
-exec "$PROTON" run "$EXE" "$@"
+exec umu-run "$EXE" "$@"
