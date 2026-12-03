@@ -85,6 +85,14 @@ GE-Proton10-32 was tested too: its Wayland mode showed a black Home tab, so this
 
 **Workaround for the resize issue:** keep Fusion maximised (Super+↑) and give it a moment after "+".
 
+**The Windows-style title bar and thin white border** are drawn by Wine's Wayland driver itself.
+GNOME (mutter) doesn't do server-side decorations, so every Wayland app has to draw its own
+frame; the winecfg option "Allow the window manager to decorate the windows" only works on
+XWayland (tested: no effect in Wayland mode). There's no switch to turn Wine's frame off yet —
+known upstream: Wine bugs [56726](https://bugs.winehq.org/show_bug.cgi?id=56726) and
+[58271](https://bugs.winehq.org/show_bug.cgi?id=58271). Keep the winecfg option **on** for the
+XWayland fallback.
+
 Wine window settings for XWayland mode (`fusion360 --winecfg` → *Graphics*):
 
 | Setting | Value |

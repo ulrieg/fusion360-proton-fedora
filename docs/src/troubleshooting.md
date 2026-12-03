@@ -27,6 +27,7 @@
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
 | Whole desktop freezes / logs out (GNOME Shell `SIGABRT` in `coredumpctl list gnome-shell`) | happened on first start / sign-in in Wayland mode — do those with `FUSION_WAYLAND=0 fusion360` |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
+| Windows-style title bar + thin white border (Wayland mode) | drawn by Wine on GNOME; no fix yet (Wine bugs 56726, 58271) — see [How it works](how-it-works.md#wayland) |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
 | GE-Proton 11 download is 9 bytes | file names have `-x86_64`; see [Setup](setup.md) |
 | Black 3D view | switch OpenGL ↔ DirectX 11 |
@@ -62,6 +63,10 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — Window frame in Wayland mode.** winecfg "decorate" off: no change. Wine draws
+its own frame under the Wayland driver; GNOME has no server-side decorations. Upstream limitation
+(Wine bugs 56726, 58271). Resize/"+" black view: no existing report found — reported to GE-Proton.
 
 **2026-12-03 — GNOME Shell crashes on first start.** Fresh prefix, first start and sign-in in
 native Wayland mode: GNOME Shell aborted 3× (SIGABRT, no stack trace), session logged out.

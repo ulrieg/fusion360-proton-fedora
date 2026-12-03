@@ -12,11 +12,12 @@
 - [ ] If they recur: report to GNOME (mutter) with journal + coredump
 
 ## 3. Native Wayland
-- [ ] Resize / "+" black view: retest with each new GE-Proton release
-- [ ] Report the resize bug to GE-Proton (steps, versions, log)
+- [ ] Report the resize / "+" black view to GE-Proton (draft in the chat log; add Fusion version + `PROTON_LOG=1` log)
+- [ ] Retest with each new GE-Proton release
 
-## 4. GNOME-style window frame
-- [ ] Wayland: Windows-style title bar is drawn by Wine (GNOME has no server-side decorations) — check for a Wine/GE option
+## 4. Window frame
+- [x] Windows-style title bar + white border in Wayland mode: drawn by Wine, GNOME has no
+      server-side decorations → upstream limitation (Wine bugs 56726, 58271); watch those bugs
 - [ ] Dock grouping: find Fusion's Wayland app id for the menu entry
 
 ## 5. Remove Steam: run with umu
