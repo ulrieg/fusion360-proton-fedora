@@ -76,6 +76,12 @@ To test DirectX 11 anyway: `FUSION_OPENGL=0 fusion360`.
 Fusion runs with **Wine's native Wayland driver** (`PROTON_ENABLE_WAYLAND=1`, on by default).
 XWayland mode is kept as a fallback: `FUSION_WAYLAND=0 fusion360`.
 
+The launcher picks the mode itself unless `FUSION_WAYLAND` is set:
+- **first start** (Fusion's options file doesn't exist yet) → XWayland, because the first start
+  and sign-in in Wayland mode crashed GNOME Shell;
+- **sign-in link** (`adskidmgr://`) → the same mode as the running Fusion (one Wine session);
+- **everything else** → native Wayland.
+
 | | Native Wayland (default) | XWayland (fallback) |
 |---|---|---|
 | How it draws | Wine Wayland driver | Wine X11 driver → XWayland |

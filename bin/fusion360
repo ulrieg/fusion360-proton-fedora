@@ -7,7 +7,8 @@
 #   fusion360 --kill                  stop Fusion and everything else in the prefix
 #
 # Overrides per run, without editing this file:
-#   FUSION_WAYLAND=0 fusion360      fall back to XWayland mode (Wine X11 driver)
+#   FUSION_WAYLAND=0 fusion360      force XWayland mode (Wine X11 driver)
+#   FUSION_WAYLAND=1 fusion360      force native Wayland, even on the first start
 #   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
 #   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
 #   PROTON_VERSION=<other> FUSION_PREFIX=<prefix> fusion360   test another Proton / prefix
@@ -44,6 +45,28 @@ export DXVK_ASYNC=1
 export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
 
+# Fusion's options file: missing until Fusion has run once (also used by force_opengl below)
+OPTS="$(find "$PREFIX/pfx/drive_c/users" \
+          -path '*/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml' \
+          -print -quit 2>/dev/null)"
+
+# Choose Wayland or XWayland, unless FUSION_WAYLAND was given explicitly.
+# - A sign-in link follows the mode of the running Fusion (same Wine session).
+# - The first start (and its sign-in) runs in XWayland: in native Wayland mode it crashed
+#   GNOME Shell. Every later start uses native Wayland.
+if [ -z "${FUSION_WAYLAND+x}" ]; then
+  case "${1:-}" in
+    ""|adskidmgr:*)
+      RUNNING="$(pgrep -f Fusion360.exe | head -n1)"
+      if [[ "${1:-}" == adskidmgr:* && -n "$RUNNING" ]]; then
+        cat "/proc/$RUNNING/environ" 2>/dev/null | tr '\0' '\n' | grep -q '^PROTON_ENABLE_WAYLAND=1$' \
+          && FUSION_WAYLAND=1 || FUSION_WAYLAND=0
+      elif [ -z "$OPTS" ]; then
+        FUSION_WAYLAND=0
+        echo "fusion360: first start - using XWayland mode (sign in, close Fusion, then: fusion360 --kill)"
+      fi ;;
+  esac
+fi
 if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
   export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
 fi
@@ -63,10 +86,7 @@ fi
 # (its shared textures fail). The setting lives in a UTF-16 XML file, so convert, edit, convert back.
 force_opengl() {
   [ "${FUSION_OPENGL:-1}" = 1 ] || return 0
-  local opts
-  opts="$(find "$PREFIX/pfx/drive_c/users" \
-            -path '*/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml' \
-            -print -quit 2>/dev/null)"
+  local opts="$OPTS"
   [ -n "$opts" ] || return 0                      # first start: Fusion hasn't written it yet
   local xml
   xml="$(iconv -f UTF-16 -t UTF-8 "$opts")" || return 0

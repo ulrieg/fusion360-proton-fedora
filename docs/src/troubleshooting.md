@@ -28,7 +28,7 @@
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
 | Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
-| Whole desktop freezes / logs out (GNOME Shell `SIGABRT` in `coredumpctl list gnome-shell`) | happened on first start / sign-in in Wayland mode — do those with `FUSION_WAYLAND=0 fusion360` |
+| Whole desktop freezes / logs out (GNOME Shell `SIGABRT` in `coredumpctl list gnome-shell`) | happened on first start / sign-in in Wayland mode — the launcher now does the first start in XWayland; for a later re-sign-in use `FUSION_WAYLAND=0 fusion360` |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
 | Windows-style title bar + thin white border (Wayland mode) | drawn by Wine on GNOME; no fix yet (Wine bugs 56726, 58271) — see [How it works](how-it-works.md#wayland) |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
@@ -66,6 +66,10 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — Automatic first start in XWayland.** Launcher detects a fresh prefix (no
+`NMachineSpecificOptions.xml`) and uses XWayland for that start; sign-in links follow the
+running Fusion's mode. No manual `FUSION_WAYLAND=0` needed on a fresh install.
 
 **2026-12-03 — umu instead of direct `proton run`.** umu-launcher 1.4.4 + GE-Proton11-16 in
 the steamrt4 container: same behaviour as before (resize black view unchanged), ProtonFixes

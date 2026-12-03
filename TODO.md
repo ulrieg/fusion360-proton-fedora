@@ -8,6 +8,8 @@
 - [x] XWayland issue (same with GE-Proton 10 and 11) → native Wayland is the default now
 - [x] Clean install on GE-Proton11-16; sign-in works in XWayland mode
 - [x] Running in native Wayland after sign-in (`fusion360-check` shows the running mode)
+- [x] Launcher: first start automatically in XWayland; sign-in links follow the running mode
+- [ ] Test a Wayland sign-in under umu (sign out, `fusion360`, sign in) — still crashes GNOME?
 - [ ] Watch for GNOME Shell crashes in Wayland mode after sign-in (`coredumpctl list gnome-shell`)
 - [ ] If they recur: report to GNOME (mutter) with journal + coredump
 
@@ -30,6 +32,8 @@
 ## 6. Flatpak (after 5)
 - [ ] Manifest: umu + launcher + `.desktop` files
 - [ ] First run installs Fusion into `~/.var/app/<id>/`
-- [ ] Sign-in hand-off into the sandbox
+- [ ] Sign-in hand-off into the sandbox: export a `.desktop` with `MimeType=x-scheme-handler/adsk;x-scheme-handler/adskidmgr;`
+      that runs the Flatpak with `%u` (known weak spot: Bottles issue #460)
+- [ ] Keep both `--socket=wayland` and `--socket=fallback-x11` so the first-start XWayland fallback works
 - [ ] NVIDIA GL extension + PRIME variables
 - [ ] Publish a `.flatpak` bundle on GitHub releases
