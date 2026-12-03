@@ -7,6 +7,7 @@
 #
 # For experiments, override per run without editing this file:
 #   PROTON_VERSION=GE-Proton10-Fusion FUSION_PREFIX=~/umu-test/fusion-copy fusion360
+#   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
 
 # ---- settings you may need to change after an update ----
 PROTON_VERSION="${PROTON_VERSION:-GE-Proton10-32}"
@@ -33,12 +34,18 @@ export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
 
 # Run on the NVIDIA RTX GPU, not the Intel integrated GPU (hybrid laptop / PRIME offload)
-export __NV_PRIME_RENDER_OFFLOAD=1
-export __GLX_VENDOR_LIBRARY_NAME=nvidia       # OpenGL mode (GLX)
-export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
-export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
-NV_EGL=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
-[ -f "$NV_EGL" ] && export __EGL_VENDOR_LIBRARY_FILENAMES="$NV_EGL"   # OpenGL mode (EGL)
+if [ "${FUSION_GPU:-nvidia}" = nvidia ]; then
+  export __NV_PRIME_RENDER_OFFLOAD=1
+  export __GLX_VENDOR_LIBRARY_NAME=nvidia       # OpenGL mode (GLX)
+  export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
+  export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
+  NV_EGL=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+  [ -f "$NV_EGL" ] && export __EGL_VENDOR_LIBRARY_FILENAMES="$NV_EGL"   # OpenGL mode (EGL)
+else
+  # Test mode: Intel iGPU. OpenGL uses Intel by default; DXVK would still pick the
+  # discrete NVIDIA GPU, so point it at Intel explicitly.
+  export DXVK_FILTER_DEVICE_NAME="Intel"
+fi
 
 case "${1:-}" in
   --winecfg) exec "$PROTON" run winecfg ;;
