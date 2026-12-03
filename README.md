@@ -6,7 +6,7 @@ driver, on the NVIDIA GPU of a hybrid laptop.
 > **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
 
 ```text
-RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
+RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
 ```
 
 ## Documentation

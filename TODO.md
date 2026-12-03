@@ -10,9 +10,10 @@
 - [x] Clean install on GE-Proton11-16; sign-in works in XWayland mode
 - [x] Running in native Wayland after sign-in (`fusion360-check` shows the running mode)
 - [x] Launcher: first start automatically in XWayland; sign-in links follow the running mode
-- [ ] Test a Wayland sign-in under umu (sign out, `fusion360`, sign in) — still crashes GNOME?
-- [ ] Watch for GNOME Shell crashes in Wayland mode after sign-in (`coredumpctl list gnome-shell`)
-- [ ] If they recur: report to GNOME (mutter) with journal + coredump
+- [x] Wayland sign-in under umu: still crashes GNOME Shell — cause is Mesa's Intel driver
+      (`iris_nir_analyze_ubo_ranges`, Mesa 26.2.7) → keep the XWayland first start
+- [ ] Report to Mesa (Fedora Problem Reporting or gitlab.freedesktop.org/mesa/mesa)
+- [ ] Retest the Wayland sign-in once Fedora ships Mesa 26.3
 
 ## 3. Native Wayland
 - [ ] Report the resize / "+" black view to GE-Proton (draft in the chat log; add Fusion version + `PROTON_LOG=1` log)
@@ -27,8 +28,11 @@
 - [x] Build umu 1.4.4 (`--user-install`), steamrt4 runtime downloaded
 - [x] Fusion from a prefix copy with `umu-run`: same as direct Proton
 - [x] Launcher uses `umu-run` (`--winetricks` added, `LD_LIBRARY_PATH` cleared)
-- [ ] Fresh install without Steam: `umu-run` the Client Downloader into a new prefix
-- [ ] Drop Steam from the docs and prerequisites; merge to `main`
+- [x] Fresh install without Steam: `umu-run` the Client Downloader into `~/.local/share/fusion360`
+- [x] Fixes found on the way: search from `pfx/drive_c`, `PROTON_VERB=runinprefix` for sign-in, `PATH` + `launch.log`
+- [x] Drop Steam from the docs and prerequisites
+- [ ] Merge `umu` into `main`
+- [ ] Optional: `sudo dnf remove steam`
 
 ## 6. Flatpak (after 5)
 - [ ] Manifest: umu + launcher + `.desktop` files

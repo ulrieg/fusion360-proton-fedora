@@ -3,14 +3,13 @@
 ## The two phases
 
 ```text
-Install (once):  Steam → GE-Proton11-16 → Fusion downloader → Wine prefix with Fusion → save prefix path
+Install (once):  umu-run → GE-Proton11-16 → Fusion downloader → Wine prefix with Fusion → save prefix path
 Daily:           menu icon → fusion360 → umu-run → Steam Linux Runtime → Proton → Fusion
 ```
 
-Steam is only used to build the prefix. After that `fusion360` uses **umu-launcher**, which
-does what Steam does: download the **Steam Linux Runtime** (a container with the libraries
-Proton is built for), run Proton inside it and apply Proton's per-app fixes. GE-Proton
-officially supports running outside Steam only this way.
+No Steam: **umu-launcher** does what Steam does — download the **Steam Linux Runtime** (a
+container with the libraries Proton is built for), run Proton inside it and apply Proton's
+per-app fixes. GE-Proton officially supports running outside Steam only this way.
 
 ## Proton and the prefix
 
@@ -20,9 +19,12 @@ officially supports running outside Steam only this way.
 - **Prefix** = a fake Windows `C:` drive. The Client Downloader installs Fusion **per user**:
 
 ```text
-~/.local/share/Steam/steamapps/compatdata/<id>/pfx/drive_c/
+~/.local/share/fusion360/drive_c/
   users/steamuser/AppData/Local/Autodesk/webdeploy/production/<hash>/Fusion360.exe
 ```
+
+umu adds a link `pfx -> .`, so the Steam-style path `<prefix>/pfx/drive_c` works too. `find`
+doesn't follow a link it starts from, so the scripts always search from `pfx/drive_c`.
 
 Each Fusion update adds a new `<hash>` folder, so the launcher picks the newest.
 
@@ -89,8 +91,8 @@ Fusion runs with **Wine's native Wayland driver** (`PROTON_ENABLE_WAYLAND=1`, on
 XWayland mode is kept as a fallback: `FUSION_WAYLAND=0 fusion360`.
 
 The launcher picks the mode itself unless `FUSION_WAYLAND` is set:
-- **first start** (Fusion's options file doesn't exist yet) → XWayland, because the first start
-  and sign-in in Wayland mode crashed GNOME Shell;
+- **first start** (Fusion's options file doesn't exist yet) → XWayland, because the sign-in in
+  Wayland mode crashes GNOME Shell (Mesa's Intel driver, see Troubleshooting);
 - **sign-in link** (`adskidmgr://`) → the same mode as the running Fusion (one Wine session);
 - **everything else** → native Wayland.
 
@@ -130,4 +132,8 @@ Fusion: Sign In → xdg-open → browser login → adskidmgr:// link
   → fusion360-uri.desktop → fusion360 <link> → AdskIdentityManager.exe → signed in
 ```
 
-`install.sh` registers the handlers. Sign in from `fusion360`, not from the Steam install session.
+`install.sh` registers the handlers. Sign in from `fusion360`, not from the install session.
+
+The link starts a **second** `umu-run` while Fusion is running. umu's default Proton verb,
+`waitforexitandrun`, would wait for the running Wine session to end — so the sign-in would hang.
+For `adskidmgr:` links the launcher sets `PROTON_VERB=runinprefix`, which runs alongside it.

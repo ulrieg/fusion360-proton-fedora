@@ -10,32 +10,29 @@
 | Autodesk account with a Fusion licence | — |
 | ~15 GB free disk space | `df -h ~` |
 
-Install the packages (native Steam, **not** the Flatpak):
+Install the packages (no Steam needed):
 
 ```bash
-sudo dnf --enable-repo=updates install \
-  xorg-x11-drv-nvidia-libs.i686 steam wine winetricks curl git
+sudo dnf --enable-repo=updates install xorg-x11-drv-nvidia-libs.i686 curl git make python3
 ```
 
 `--enable-repo=updates` matters if you keep Fedora's Updates repo switched off: the 32-bit
-packages must match the 64-bit versions installed from Updates.
-
-Open Steam once, sign in, let it update, then quit it (`steam -shutdown`).
+NVIDIA libraries must match the 64-bit versions installed from Updates.
 
 ## 2. GE-Proton11-16
 
-GE-Proton 11 releases have the architecture in the file and folder names (`-x86_64`):
+GE-Proton 11 releases have the architecture in the file and folder names (`-x86_64`).
+It goes in `~/.local/share/Steam/compatibilitytools.d` — just the folder umu searches;
+Steam itself isn't needed:
 
 ```bash
 cd /tmp
 curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.tar.gz
 curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.sha512sum
 sha512sum -c GE-Proton11-16-x86_64.sha512sum
-mkdir -p ~/.steam/steam/compatibilitytools.d
-tar -xf GE-Proton11-16-x86_64.tar.gz -C ~/.steam/steam/compatibilitytools.d/
+mkdir -p ~/.local/share/Steam/compatibilitytools.d
+tar -xf GE-Proton11-16-x86_64.tar.gz -C ~/.local/share/Steam/compatibilitytools.d/
 ```
-
-Restart Steam afterwards (`steam -shutdown`, start again) or it won't appear in the dropdown.
 
 **umu-launcher** runs Proton inside the Steam Linux Runtime container, like Steam does — the
 launcher uses it for every start. Build it as a single file in `~/.local/bin` (needs only
@@ -51,39 +48,42 @@ make install
 umu-run --help
 ```
 
-The first Fusion start downloads the Steam Linux Runtime (~several hundred MB) into
+The first `umu-run` downloads the Steam Linux Runtime (several hundred MB) into
 `~/.local/share/umu`.
 
-## 3. Install Fusion through Steam
+## 3. Install Fusion with umu
 
-Download the **Client Downloader** (not "Fusion Admin Install"):
+Download the **Client Downloader** (not "Fusion Admin Install") and run it with umu into a new
+prefix, `~/.local/share/fusion360`:
 
 ```bash
-mkdir -p ~/fusion-test
 curl -fL 'https://dl.appstreaming.autodesk.com/production/installers/Fusion%20Client%20Downloader.exe' \
-  -o ~/fusion-test/fusion-client-downloader.exe
+  -o ~/Downloads/fusion-client-downloader.exe
+
+unset LD_LIBRARY_PATH
+WINEPREFIX=~/.local/share/fusion360 \
+PROTONPATH=~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-x86_64 \
+GAMEID=umu-default \
+WINEDLLOVERRIDES="mscoree,mshtml,webview2=disabled" \
+umu-run ~/Downloads/fusion-client-downloader.exe --quiet
 ```
 
-In Steam:
-
-1. *Add a Non-Steam Game* → `~/fusion-test/fusion-client-downloader.exe`
-2. *Properties → Compatibility* → force **GE-Proton11-16**
-3. *Launch Options*:
-   ```text
-   PROTON_LOG=1 PROTON_DUMP_DEBUG_COMMANDS=1 WINEDLLOVERRIDES="mscoree,mshtml,webview2=disabled" DXVK_ASYNC=1 NO_AT_BRIDGE=1 %command% --quiet
-   ```
-4. **Play** and wait several minutes until Fusion opens. **Don't sign in here** — close it
-   (`pkill -f Fusion360.exe`). This session has Fusion's web components disabled, so sign-in fails.
+- First the runtime download, then Fusion (a few GB) — about half an hour, often silent.
+  **Don't press Ctrl+C.**
+- When Fusion opens, **don't sign in** (web components are disabled for the install). Close it,
+  or `pkill -f Fusion360.exe`.
+- Check: `find ~/.local/share/fusion360 -name Fusion360.exe -path '*webdeploy*'` finds one file.
 
 ## 4. Install this project
 
+From this repo's folder:
+
 ```bash
-FUSION_EXE="$(find ~/.local/share/Steam/steamapps/compatdata -name Fusion360.exe | head -n1)"
 mkdir -p ~/.config/fusion360-proton
-echo "${FUSION_EXE%%/pfx/*}" > ~/.config/fusion360-proton/prefix
+echo ~/.local/share/fusion360 > ~/.config/fusion360-proton/prefix
 
 ./install.sh
-fusion360-check        # every line should be [ OK ]
+fusion360-check        # all [ OK ]; graphics driver "not set yet" is expected
 ```
 
 ## 5. First start and sign-in
@@ -93,10 +93,8 @@ fusion360
 ```
 
 - The launcher sees that Fusion has never run in this prefix and starts it in **XWayland mode**
-  (prints `first start - using XWayland mode`). In native Wayland mode the first start and
-  sign-in crashed GNOME Shell.
-- The first start outside Steam is silent for a minute or two while Proton updates the
-  prefix. **Don't press Ctrl+C.**
+  (prints `first start - using XWayland mode`). In native Wayland mode the sign-in crashes
+  GNOME Shell (a Mesa Intel driver bug, see [Troubleshooting](troubleshooting.md)).
 - Click **Sign In** and log in in the browser; it hands back automatically (the sign-in link
   uses the same mode as the running Fusion).
 - Nothing to set for graphics: from the second start the launcher puts Fusion on **OpenGL**
@@ -120,6 +118,5 @@ If Fusion asks you to sign in again later (signed out, login expired), do it in 
 | `fusion360 --kill` | stop a hung Fusion |
 | `fusion360-check` | find what's broken |
 
-Steam is only used to run the installer; daily starts go through umu. Keep the
-`compatdata/<id>` folder — that's your Fusion install. Start `fusion360` from a terminal
+Keep `~/.local/share/fusion360` — that's your Fusion install. Start `fusion360` from a terminal
 without an active Python venv, or use the menu entry (the launcher clears `LD_LIBRARY_PATH`).
