@@ -25,8 +25,11 @@ PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # output goes nowhere - so add the path, and log to a file when there's no terminal.
 export PATH="$HOME/.local/bin:$PATH"
 if [ ! -t 0 ]; then                    # no terminal (stdin is not a tty): icon or sign-in link
-  mkdir -p "$HOME/.cache/fusion360-proton"
-  exec >>"$HOME/.cache/fusion360-proton/launch.log" 2>&1
+  LOG="$HOME/.cache/fusion360-proton/launch.log"
+  mkdir -p "${LOG%/*}"
+  mv -f "$LOG.1" "$LOG.2" 2>/dev/null || true    # keep the last 3 starts:
+  mv -f "$LOG" "$LOG.1" 2>/dev/null || true      # launch.log (newest), .1, .2
+  exec >"$LOG" 2>&1
   echo "=== $(date '+%F %T') fusion360 $*"
 fi
 
