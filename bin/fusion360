@@ -21,6 +21,15 @@ PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"   # real path, works 
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------
 
+# Started from the app icon: GNOME's PATH may lack ~/.local/bin (where umu-run lives), and the
+# output goes nowhere - so add the path, and log to a file when there's no terminal.
+export PATH="$HOME/.local/bin:$PATH"
+if [ ! -t 0 ]; then                    # no terminal (stdin is not a tty): icon or sign-in link
+  mkdir -p "$HOME/.cache/fusion360-proton"
+  exec >>"$HOME/.cache/fusion360-proton/launch.log" 2>&1
+  echo "=== $(date '+%F %T') fusion360 $*"
+fi
+
 command -v umu-run >/dev/null || { echo "umu-run not found (build umu-launcher, see docs)" >&2; exit 1; }
 [ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] || { echo "Proton not found: $PROTON_DIR/$PROTON_VERSION" >&2; exit 1; }
 
