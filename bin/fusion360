@@ -8,6 +8,7 @@
 # For experiments, override per run without editing this file:
 #   PROTON_VERSION=GE-Proton10-Fusion FUSION_PREFIX=~/umu-test/fusion-copy fusion360
 #   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
+#   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
 
 # ---- settings you may need to change after an update ----
 PROTON_VERSION="${PROTON_VERSION:-GE-Proton10-32}"
@@ -47,6 +48,25 @@ else
   export DXVK_FILTER_DEVICE_NAME="Intel"
 fi
 
+# Force Fusion's graphics driver to OpenGL: DirectX 11 gives white flashes under Proton
+# (its shared textures fail). The setting lives in a UTF-16 XML file, so convert, edit, convert back.
+force_opengl() {
+  [ "${FUSION_OPENGL:-1}" = 1 ] || return 0
+  local opts
+  opts="$(find "$PREFIX/pfx/drive_c/users" \
+            -path '*/AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml' \
+            -print -quit 2>/dev/null)"
+  [ -n "$opts" ] || return 0                      # first start: Fusion hasn't written it yet
+  local xml
+  xml="$(iconv -f UTF-16 -t UTF-8 "$opts")" || return 0
+  grep -q 'driverOptionId[^>]*Value="VirtualDeviceGLCore"' <<<"$xml" && return 0   # already OpenGL
+  grep -q 'driverOptionId' <<<"$xml" || return 0
+  { printf '\xff\xfe'
+    sed 's/\(<driverOptionId[^>]*Value="\)[^"]*"/\1VirtualDeviceGLCore"/' <<<"$xml" | iconv -f UTF-8 -t UTF-16LE
+  } > "$opts.tmp" && mv "$opts.tmp" "$opts"
+  echo "fusion360: graphics driver set to OpenGL"
+}
+
 case "${1:-}" in
   --winecfg) exec "$PROTON" run winecfg ;;
   --kill)    export WINEPREFIX="$PREFIX/pfx"
@@ -54,6 +74,7 @@ case "${1:-}" in
   adskidmgr:*)
     EXE="$(find "$PREFIX/pfx" -name AdskIdentityManager.exe -print -quit)" ;;
   *)
+    force_opengl
     # Fusion lives in .../webdeploy/production/<hash>/ (per-user AppData).
     # Each update adds a new <hash> folder, so pick the newest exe.
     EXE="$(find "$PREFIX/pfx/drive_c" -path '*/webdeploy/production/*/Fusion360.exe' \

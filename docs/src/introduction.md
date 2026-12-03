@@ -31,7 +31,7 @@ RTX 4060 → NVIDIA driver → Steam (install only) → GE-Proton10-32 → Wine 
 
 | Works | Known issues |
 |---|---|
-| Install, sign-in, modelling | White flashes in the 3D view (workaround: hide the navigation bar) |
+| Install, sign-in, modelling (OpenGL mode) | DirectX 11 mode: white flashes — use OpenGL |
 | Runs on the NVIDIA GPU | Small Fusion windows/boxes showing over other apps |
 | Launch from the app menu | Occasional freezes |
 

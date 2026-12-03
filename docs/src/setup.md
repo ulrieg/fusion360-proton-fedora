@@ -75,8 +75,8 @@ fusion360
 - The first start outside Steam is silent for a minute or two while Proton updates the
   prefix. **Don't press Ctrl+C.**
 - Click **Sign In** and log in in the browser; it hands back automatically.
-- *Preferences → General → Graphics Driver* → **OpenGL**, restart Fusion.
-- Press **Ctrl+Alt+N** to hide the navigation bar (prevents the white flashes).
+- Graphics driver: the launcher sets Fusion to **OpenGL** before every start (DirectX 11 causes
+  white flashes). On the very first start the setting doesn't exist yet — restart Fusion once.
 - With Fusion open, `fusion360-check` should say *Fusion is running on the NVIDIA GPU*.
 
 **Fonts** (only if text looks broken):

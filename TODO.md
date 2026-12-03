@@ -1,10 +1,11 @@
 # TODO
 
 ## 1. White flashes in the 3D view
-- [ ] Hide the navigation bar (Ctrl+Alt+N): does it stay hidden after a restart, and are the flashes gone?
-- [ ] Graphics mode OpenGL vs DirectX 11: which flashes less?
-- [ ] Same test under umu (see 4)
-- [ ] If the bar comes back after restarts: find the setting in Fusion's options file and set it from the launcher
+- [x] Not the GPU (also flashes on Intel), not the navigation bar
+- [x] Cause: DirectX 11 shared textures fail under Proton → **use OpenGL** (flashes stopped)
+- [x] Launcher forces OpenGL before every start (`NMachineSpecificOptions.xml`)
+- [ ] Confirm with a fresh `PROTON_LOG=1` run in OpenGL mode (no shared-handle warnings)
+- [ ] Optional: retest DirectX 11 under umu / newer Proton
 
 ## 2. Boxes showing outside Fusion (over Firefox, desktop)
 - [ ] After `fusion360 --kill`: do the boxes disappear? (yes = Fusion's pop-up windows; no = display/driver)

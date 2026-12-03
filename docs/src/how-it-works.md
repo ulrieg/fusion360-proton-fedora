@@ -30,7 +30,7 @@ Each Fusion update adds a new `<hash>` folder, so the launcher picks the newest.
 2. **Proton env** — `STEAM_COMPAT_*` (so Proton runs without Steam) + the original guide's
    Fusion fixes (`PROTON_USE_WINED3D=0`, `DXVK_ASYNC=1`, `NO_AT_BRIDGE=1`, `bcp47langs` override).
 3. **NVIDIA env** — see below.
-4. **Argument** — `--winecfg`, `--kill`, `adskidmgr:*` → Identity Manager, else Fusion.
+4. **Argument** — `--winecfg`, `--kill`, `adskidmgr:*` → Identity Manager, else force OpenGL and start Fusion.
 5. **`proton run`** the chosen exe.
 
 `install.sh` copies the scripts to `~/.local/bin`, writes the `.desktop` files, registers the
@@ -57,9 +57,14 @@ OpenGL      → Wine OpenGL   ─┐
 DirectX 11  → DXVK → Vulkan ─┴→ NVIDIA driver
 ```
 
-Start with OpenGL; try DirectX 11 if the view is black or misbehaves.
-**White flashes:** Ctrl+Alt+N (show/hide navigation bar) forces a redraw; keeping the bar
-hidden avoids them. Navigate with the mouse and the ViewCube instead.
+**Use OpenGL.** In DirectX 11 mode Fusion hands rendered images between its components
+through *shared textures* (with keyed mutexes). Under Proton these hand-offs fail — the log
+fills with `Failed to open shared NT handle` / `OpenSharedResource1: Failed to query resource` —
+and the 3D view shows white frames. OpenGL doesn't use that path.
+
+The launcher enforces it: before each start it sets `driverOptionId` to `VirtualDeviceGLCore` in
+`AppData/Roaming/Autodesk/Neutron Platform/Options/NMachineSpecificOptions.xml` (a UTF-16 file).
+To test DirectX 11 anyway: `FUSION_OPENGL=0 fusion360`.
 
 ## Wayland
 

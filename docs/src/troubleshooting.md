@@ -4,7 +4,11 @@
 
 1. `fusion360-check` — the `[FAIL]` lines name the broken layer.
 2. Run `fusion360` in a terminal and read the errors.
-3. Proton log: `PROTON_LOG=1 fusion360` → `~/steam-*.log`
+3. Proton log (outside Steam it goes to the terminal, so save it with `tee`):
+   ```bash
+   PROTON_LOG=1 fusion360 2>&1 | tee ~/fusion-run.log
+   grep -c 'shared handle' ~/fusion-run.log     # DXVK shared-texture failures
+   ```
 
 ## Known problems
 
@@ -17,7 +21,7 @@
 | "Executable not found" | Fusion update moved files — check the `find` path in `bin/fusion360` |
 | "Proton not found" | reinstall GE-Proton10-32 or change `PROTON_VERSION` |
 | Long silence on first `fusion360` | normal (Proton updating the prefix) — don't Ctrl+C |
-| White flashes in the 3D view | Ctrl+Alt+N; keep the navigation bar hidden |
+| White flashes in the 3D view | DirectX 11 in use — the launcher forces OpenGL; check you didn't start with `FUSION_OPENGL=0` |
 | Boxes over other apps / Firefox | open issue — see `TODO.md` (kill test, Z-window Proton) |
 | Black 3D view | switch OpenGL ↔ DirectX 11 |
 | Slow, not in `nvidia-smi` | running on Intel — check the NVIDIA block in `bin/fusion360` |
@@ -48,6 +52,10 @@ mdbook serve docs --open
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — White flashes.** Not the GPU (same on Intel via `FUSION_GPU=intel`), not the
+navigation bar. `PROTON_LOG=1` showed DXVK shared-texture failures in DirectX 11 mode
+(`Failed to open shared NT handle`, `Failed to create keyed mutex`). Switching to OpenGL stopped them.
 
 **2026-12-03 — Icon.** Fusion360.ico from the Start-menu shortcut; `icotool` chokes on it, so `install.sh` copies the PNG out with Python.
 
