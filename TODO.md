@@ -6,7 +6,10 @@
 
 ## 2. Boxes outside Fusion — solved by native Wayland
 - [x] XWayland issue (same with GE-Proton 10 and 11) → native Wayland is the default now
-- [ ] Clean install on GE-Proton11-16: check sign-in in Wayland mode
+- [x] Clean install on GE-Proton11-16; sign-in works in XWayland mode
+- [x] Running in native Wayland after sign-in (`fusion360-check` shows the running mode)
+- [ ] Watch for GNOME Shell crashes in Wayland mode after sign-in (`coredumpctl list gnome-shell`)
+- [ ] If they recur: report to GNOME (mutter) with journal + coredump
 
 ## 3. Native Wayland
 - [ ] Resize / "+" black view: retest with each new GE-Proton release

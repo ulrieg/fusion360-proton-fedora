@@ -22,6 +22,13 @@ fi
 rpm -q xorg-x11-drv-nvidia-libs.i686 >/dev/null 2>&1 \
   && ok "32-bit NVIDIA libs installed" || bad "32-bit NVIDIA libs missing (sudo dnf install xorg-x11-drv-nvidia-libs.i686)"
 if pgrep -f Fusion360.exe >/dev/null; then
+  # Which mode is the running Fusion in? (Fusion is single-instance: a new start reuses it)
+  PID="$(pgrep -f Fusion360.exe | head -n1)"
+  if tr '\0' '\n' < "/proc/$PID/environ" 2>/dev/null | grep -q '^PROTON_ENABLE_WAYLAND=1$'; then
+    echo "  [info] running Fusion: native Wayland"
+  else
+    echo "  [info] running Fusion: XWayland (fusion360 --kill, then fusion360 for Wayland)"
+  fi
   nvidia-smi | grep -q Fusion360 \
     && ok "Fusion is running on the NVIDIA GPU" \
     || bad "Fusion is running but NOT on the NVIDIA GPU (Intel iGPU?)"
@@ -55,7 +62,7 @@ if [ -f "$PREFIX_FILE" ]; then
     case "$DRV" in
       VirtualDeviceGLCore) ok "graphics driver: OpenGL" ;;
       VirtualDeviceDx11)   bad "graphics driver: DirectX 11 (white flashes) - start Fusion with fusion360 to reset it" ;;
-      "")                  echo "  [info] graphics driver: no setting in $OPTS" ;;
+      "")                  bad "graphics driver: never chosen (Fusion default) - set OpenGL once in Preferences > General > Graphics driver" ;;
       *)                   bad "graphics driver: $DRV (expected VirtualDeviceGLCore = OpenGL)" ;;
     esac
   fi

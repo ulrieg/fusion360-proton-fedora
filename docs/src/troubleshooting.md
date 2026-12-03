@@ -25,10 +25,13 @@
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
 | Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
+| Whole desktop freezes / logs out (GNOME Shell `SIGABRT` in `coredumpctl list gnome-shell`) | happened on first start / sign-in in Wayland mode — do those with `FUSION_WAYLAND=0 fusion360` |
+| Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
 | GE-Proton 11 download is 9 bytes | file names have `-x86_64`; see [Setup](setup.md) |
 | Black 3D view | switch OpenGL ↔ DirectX 11 |
 | Slow, not in `nvidia-smi` | running on Intel — check the NVIDIA block in `bin/fusion360` |
+| Middle-drag does nothing | `sudo libinput debug-events`: no `BTN_MIDDLE` = the mouse doesn't send it |
 | Generic icon | install Fusion first, then `./install.sh` again |
 | Pasted command with `# comment` fails (zsh) | add `setopt interactivecomments` to `~/.zshrc` |
 
@@ -60,6 +63,10 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 
 Newest first.
 
+**2026-12-03 — GNOME Shell crashes on first start.** Fresh prefix, first start and sign-in in
+native Wayland mode: GNOME Shell aborted 3× (SIGABRT, no stack trace), session logged out.
+First start + sign-in in XWayland mode (`FUSION_WAYLAND=0`) worked; Wayland mode fine afterwards.
+
 **2026-12-03 — Clean install on GE-Proton11-16, native Wayland by default.** Dropped
 GE-Proton10-32 and the prefix copy; one prefix, `FUSION_WAYLAND=0` as XWayland fallback.
 
@@ -74,6 +81,9 @@ navigation bar. `PROTON_LOG=1` showed DXVK shared-texture failures in DirectX 11
 (`Failed to open shared NT handle`, `Failed to create keyed mutex`). Switching to OpenGL stopped them.
 
 **2026-12-03 — Icon.** Fusion360.ico from the Start-menu shortcut; `icotool` chokes on it, so `install.sh` copies the PNG out with Python.
+
+**2026-12-03 — Middle mouse button.** Middle-drag did nothing; `libinput debug-events`
+showed no `BTN_MIDDLE` — hardware, new mouse needed.
 
 **2026-12-02 — Working setup.** Signed in and running. Found on the way:
 - Fusion installs to `users/steamuser/AppData/Local/...`, not `Program Files` → scripts search `drive_c`.
