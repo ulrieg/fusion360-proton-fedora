@@ -38,3 +38,8 @@
 - [ ] Keep both `--socket=wayland` and `--socket=fallback-x11` so the first-start XWayland fallback works
 - [ ] NVIDIA GL extension + PRIME variables
 - [ ] Publish a `.flatpak` bundle on GitHub releases
+
+## 7. Clipped text
+- [x] Fonts (corefonts, Selawik for Segoe UI): no change; Qt GDI engine: no change
+- [x] Qt FreeType engine (launcher default): fixes the bold tooltip titles
+- [ ] Some O/T still clipped with FreeType; retest with new GE-Proton releases (Wine DirectWrite)

@@ -56,6 +56,10 @@ export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
 export DXVK_ASYNC=1
 export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
+# Fusion's UI is Qt 6, which draws text with DirectWrite; under Wine bold text gets clipped
+# (the "P" of tooltip titles like Press Pull). Qt's own FreeType engine fixes that.
+# Other choices: FUSION_QT_FONTENGINE=native (DirectWrite) or gdi. An explicit QT_QPA_PLATFORM wins.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-windows:fontengine=${FUSION_QT_FONTENGINE:-freetype}}"
 
 # Fusion's options file: missing until Fusion has run once (also used by force_opengl below)
 OPTS="$(find "$PREFIX/pfx/drive_c/users" \

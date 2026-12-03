@@ -114,6 +114,7 @@ If Fusion asks you to sign in again later (signed out, login expired), do it in 
 |---|---|
 | `fusion360` / menu entry | start Fusion (native Wayland) |
 | `FUSION_WAYLAND=0 fusion360` | start Fusion in XWayland mode (fallback) |
+| `FUSION_QT_FONTENGINE=native fusion360` | Qt's default text engine (to compare clipped text) |
 | `fusion360 --winecfg` | Wine settings |
 | `fusion360 --winetricks <verbs>` | install Windows components/fonts into the prefix |
 | `fusion360 --kill` | stop a hung Fusion |

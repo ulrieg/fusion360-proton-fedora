@@ -73,6 +73,16 @@ A fresh install has no such line (Fusion writes it only after a change in Prefer
 launcher adds it, inside `<BootstrapOptionsGroup>`. The previous file is kept as `.bak`.
 To test DirectX 11 anyway: `FUSION_OPENGL=0 fusion360`.
 
+## Text (Qt font engine)
+
+Fusion's interface is Qt 6. On Windows, Qt draws text with DirectWrite; Wine's DirectWrite
+gives slightly wrong measurements, and the first letter of bold text (tooltip titles such as
+*Press Pull*) is cut off. The launcher sets `QT_QPA_PLATFORM=windows:fontengine=freetype`,
+so Qt draws text with its own FreeType engine. That fixes the bold titles; a few other
+letters (O, T) can still be clipped. Fonts didn't matter: corefonts and a Segoe UI stand-in
+(Selawik) changed nothing; the GDI engine (`FUSION_QT_FONTENGINE=gdi`) neither.
+To compare: `FUSION_QT_FONTENGINE=native fusion360`.
+
 ## Wayland
 
 Fusion runs with **Wine's native Wayland driver** (`PROTON_ENABLE_WAYLAND=1`, on by default).

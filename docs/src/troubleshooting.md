@@ -34,6 +34,7 @@
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
 | GE-Proton 11 download is 9 bytes | file names have `-x86_64`; see [Setup](setup.md) |
 | Black 3D view | switch OpenGL ↔ DirectX 11 |
+| Clipped text (first letter of tooltip titles) | the launcher uses Qt's FreeType engine; compare with `FUSION_QT_FONTENGINE=native fusion360` |
 | Slow, not in `nvidia-smi` | running on Intel — check the NVIDIA block in `bin/fusion360` |
 | Middle-drag does nothing | `sudo libinput debug-events`: no `BTN_MIDDLE` = the mouse doesn't send it |
 | Generic icon | install Fusion first, then `./install.sh` again |
@@ -66,6 +67,10 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-03 — Clipped text.** "P" of the *Press Pull* tooltip cut off. corefonts/tahoma/fontsmooth
+and Selawik for Segoe UI: no change. Qt's GDI engine: no change. Qt's FreeType engine
+(`QT_QPA_PLATFORM=windows:fontengine=freetype`): P fixed, some O/T still clipped. Launcher default.
 
 **2026-12-03 — Automatic first start in XWayland.** Launcher detects a fresh prefix (no
 `NMachineSpecificOptions.xml`) and uses XWayland for that start; sign-in links follow the
