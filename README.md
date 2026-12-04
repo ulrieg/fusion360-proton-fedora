@@ -5,6 +5,10 @@ driver, on the NVIDIA GPU of a hybrid laptop.
 
 > **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
 
+> **Keep Fusion maximised.** Maximise the window (Super+↑) and don't move or resize it while you
+> work — then the 3D view stays visible. Moving, resizing or un-maximising it can turn the 3D view
+> black (a Wine Wayland bug); switch to another design tab and back to get it back.
+
 ```text
 RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
 ```
