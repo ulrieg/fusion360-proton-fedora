@@ -6,7 +6,6 @@
 |---|---|
 | Fedora 44, RPM Fusion free + nonfree | `dnf repolist \| grep rpmfusion` |
 | NVIDIA driver working | `nvidia-smi` shows the RTX 4060 |
-| A mouse with a clickable wheel (middle button) | `sudo libinput debug-events` shows `BTN_MIDDLE` when pressing the wheel |
 | Autodesk account with a Fusion licence | — |
 | ~15 GB free disk space | `df -h ~` |
 
