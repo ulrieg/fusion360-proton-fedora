@@ -31,6 +31,7 @@
 | Wayland mode: 3D view black after move, resize, a dialog or opening a design; Wine log: `Present timed out!` every second | Wine stacks Fusion's UI surface above the 3D view. Fix: [patched GE-Proton](ge-proton-patch.md). With the release: switch tab and back |
 | "+" (new design): whole window black, "What do you want to create?" not visible | Fusion's dimming layer is drawn opaque (GNOME lacks `wp_alpha_modifier_v1`); the dialog opens on the other screen, behind. Activities overview → pick the dialog |
 | Big design black for a few seconds after switching or closing a tab (no `Present timed out`) | Fusion rebuilding its 3D view: wait |
+| Wayland mode: Fusion freezes, window black or unchanged; Wine log: `Compositor dismissed popup` thousands of times | A small Fusion popup is closed by GNOME and reopened by Wine in a loop, blocking Fusion. `fusion360 --kill` and start again; keep the log. Not fixed yet (see TODO §3) |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
 | Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
@@ -71,6 +72,16 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-05 — Black 3D view fix v2 tested.** v1 had fixed the black view but froze after a long
+session, so v2 moves surfaces only when the Win32 order changed or Wine placed one on top, and
+commits once. Pitfalls on the way, now in [Patched GE-Proton](ge-proton-patch.md): the patch file
+wasn't copied (GE's script went on without it), and a second `make redist` packs the old build
+(install from `dist/`). Test (~7 min, log with `update_client_stack_order` lines): each new 3D view
+stacked on top, no black view on move, resize, dialogs, new designs, design switching; 1 `Present
+timed out` (window moving between screens). One black view seen once, not reproduced. The freeze at
+the end was something else: Fusion's 1×1 helper popup dismissed by mutter and recreated by Wine
+~27,000 times in 30 s (`xdg_popup_handle_done`), blocking the UI thread — maybe also v1's freeze.
 
 **2026-12-04 — Black 3D view in Wayland mode: cause found, fixed.** Triggers: moving or resizing
 the window, a dialog taking focus, opening a design; same on the Intel GPU, with DXVK and WineD3D;
