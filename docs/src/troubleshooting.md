@@ -101,7 +101,7 @@ now run. Found a Python venv's CUDA libs leaking in via `LD_LIBRARY_PATH` → la
 
 **2026-12-03 — Window frame in Wayland mode.** winecfg "decorate" off: no change. Wine draws
 its own frame under the Wayland driver; GNOME has no server-side decorations. Upstream limitation
-(Wine bugs 56726, 58271). Resize/"+" black view: no existing report found — reported to GE-Proton.
+(Wine bugs 56726, 58271). Resize/"+" black view: no existing report found — not reported yet (draft, see TODO.md).
 
 **2026-12-03 — GNOME Shell crashes on first start.** Fresh prefix, first start and sign-in in
 native Wayland mode: GNOME Shell aborted 3× (SIGABRT, no stack trace), session logged out.
