@@ -13,16 +13,19 @@ each child window under the main window's surface with `place_below`, one at a t
 was placed last ends up on top — not the Windows Z order. Every window change (move, resize, a
 dialog taking focus, a new design) restacks the UI surface, which then covers the 3D view. GNOME
 skips drawing a fully covered surface: no frame callbacks, `Present timed out!` once a second in the
-Wine log, and a black 3D view until Fusion recreates it (tab switch).
+Wine log, and a black 3D view until Fusion recreates it (tab switch). Fusion also draws its UI on
+the thread that waits there, so a covered 3D view can make the whole of Fusion feel frozen.
 
-The patch records the Windows Z order of the windows with such surfaces (one server request when it
-changes) and always stacks them in it, like Windows draws them.
+The patch records the Windows Z order of the windows with such surfaces (one server request when a
+window changes order, is shown or hidden) and stacks their surfaces in it, like Windows draws them.
+Whenever Wine places one of them on top, the ones that belong above it go straight back on top.
+Surfaces are only moved when the order actually changed.
 
 | | |
 |---|---|
-| Patch | `patches/ge-proton/winewayland-stack-client-surfaces-in-the-win32-z-order.patch` |
+| Patch | `patches/ge-proton/winewayland-stack-client-surfaces-v2.patch` |
 | Applies to | GE-Proton11-16 (Wine Wayland driver: `wayland_surface.c`, `window.c`, `waylanddrv.h`) |
-| Tested | 2026-12-04: no black view on move, resize, dialogs, design switching; 0 `Present timed out` |
+| Tested | v1 (2026-12-04): no black view, 0 `Present timed out`, but the 3D view froze after a long session. v2: reviewed and compile-tested, **not yet run in Fusion** |
 | Not fixed by it | "+" (new design): whole window black, dialog on the other screen — see Troubleshooting |
 
 ## Build
@@ -42,15 +45,15 @@ cd proton-ge-custom
 git submodule status | grep -E '^[-+U]'      # must print nothing (45 parts)
 
 # 3. add the patch, applied last
-cp <this repo>/patches/ge-proton/winewayland-stack-client-surfaces-in-the-win32-z-order.patch \
+cp <this repo>/patches/ge-proton/winewayland-stack-client-surfaces-v2.patch \
    patches/wine-hotfixes/pending/
-sed -i '/echo "WINE: RUN AUTOCONF TOOLS\/MAKE_REQUESTS"/i\    echo "WINE: -WINEWAYLAND- stack client surfaces below a toplevel in the Win32 Z order (Autodesk Fusion black 3D view)"\n    apply_patch "../patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-in-the-win32-z-order.patch"\n' \
+sed -i '/echo "WINE: RUN AUTOCONF TOOLS\/MAKE_REQUESTS"/i\    echo "WINE: -WINEWAYLAND- stack client surfaces in the Win32 Z order v2 (Autodesk Fusion black 3D view)"\n    apply_patch "../patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-v2.patch"\n' \
    patches/protonprep-valve-staging.sh
-grep -n -A1 'Win32 Z order' patches/protonprep-valve-staging.sh   # the 2 new lines
+grep -n -A1 'Win32 Z order v2' patches/protonprep-valve-staging.sh   # the 2 new lines
 
 # 4. apply all patches - once only
 ./patches/protonprep-valve-staging.sh &> patchlog.txt; echo "exit code: $?"
-grep -n -A4 'Win32 Z order' patchlog.txt     # 3x "patching file"
+grep -n -A4 'Win32 Z order v2' patchlog.txt     # 3x "patching file"
 grep -n -E "Hunk #[0-9]+ FAILED|malformed patch" patchlog.txt   # nothing
 
 # 5. build (keeps the laptop awake while it runs)
@@ -64,6 +67,8 @@ systemd-inhibit --what=sleep:idle --why="GE-Proton build" \
 Notes:
 - **Step 4:** one `can't find file to patch` is expected. GE's own RSX3D patch also edits Wine's
   generated `configure`, which the last preparation step regenerates anyway.
+- **Step 4 again?** Only on a fresh clone: the script must not run twice on the same source. To
+  change the patch, delete `~/fusion-tests/ge-build/proton-ge-custom` and start again at step 2.
 - **Step 5:** `--relabel-volumes` is needed with SELinux. Follow it with
   `tail -f ~/fusion-tests/ge-build/build/log`.
 
@@ -71,48 +76,64 @@ Notes:
 
 ```bash
 fusion360 --kill
+rm -rf ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix   # an older fix build
 tar -xf ~/fusion-tests/ge-build/build/GE-Proton11-16-fusionfix.tar.gz \
     -C ~/.local/share/Steam/compatibilitytools.d/
-grep -c -a 'pos=%u rect=%s' \
-    ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix/files/lib/wine/x86_64-unix/winewayland.so   # 1 or more
+grep -c -a 'toplevel=%p %u/%u hwnd=%p' \
+    ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix/files/lib/wine/x86_64-unix/winewayland.so   # 1
 fusion360-check        # "GE-Proton11-16-fusionfix present (used by fusion360)"
 ```
 
-Back to the release for a run: `PROTON_VERSION=GE-Proton11-16-x86_64 fusion360`.
+Back to the release for a run: `fusion360 --kill`, then `PROTON_VERSION=GE-Proton11-16-x86_64 fusion360`.
+Always run `fusion360 --kill` before switching builds.
 
 ## Test on a prefix copy
 
 The first start with a new build updates the prefix, so try it on a copy first:
 
 ```bash
+rm -rf ~/fusion-tests/prefix-fix
 cp -a ~/.local/share/fusion360 ~/fusion-tests/prefix-fix
 mkdir -p ~/fusion-tests/logs && rm -f ~/fusion-tests/logs/steam-default.log*
 PROTON_LOG=1 PROTON_LOG_DIR=$HOME/fusion-tests/logs WINEDEBUG=+timestamp,+pid,+tid,+waylanddrv \
 FUSION_PREFIX=$HOME/fusion-tests/prefix-fix fusion360
 ```
 
-Open a design, drag the title bar, resize, open a dialog, switch designs. Then:
+Test, in this order:
+1. Open a design. Drag the title bar, resize, maximise and un-maximise, open a dialog.
+2. Create a new design, then switch fast between 3–4 designs for a few minutes.
+3. Start a new design, minimise Fusion while it loads, then restore it.
+4. Keep working normally for a longer session (v1 froze after a while).
+
+Then:
 
 ```bash
 fusion360 --kill
-grep -c 'Present timed out' ~/fusion-tests/logs/steam-default.log            # 0
-grep -E 'update_client_stack_order|restack_clients_below' ~/fusion-tests/logs/steam-default.log | tail
+grep -c 'Present timed out' ~/fusion-tests/logs/steam-default.log            # 0, or a few at start
+grep 'update_client_stack_order' ~/fusion-tests/logs/steam-default.log | tail -20
 ```
 
-The 3D view's window (OpenGL, `format=110`) must have the highest `pos=`. A big design can show
-black for a while after switching tabs: Fusion rebuilds its 3D view then (no `Present timed out`).
+The second command lists the windows bottom to top (`toplevel=… 2/3 hwnd=…`): the 3D view's window
+must come after (above) the UI window, the full-size one. A big design can show black for a while
+after switching tabs: Fusion rebuilds its 3D view then (no `Present timed out`).
+
+If the 3D view goes black or freezes, copy the log straight away:
+`cp ~/fusion-tests/logs/steam-default.log ~/fusion-tests/black-$(date +%H%M).log`.
 
 ## Clean up
 
 Keep `GE-Proton11-16-fusionfix` (~1 GB) in `compatibilitytools.d` — it's what Fusion runs on.
-Keep `~/fusion-tests/ge-build` only while you may rebuild: a changed patch rebuilds in minutes.
+Keep `~/fusion-tests/ge-build` only while you may rebuild.
 
 ```bash
 fusion360 --kill
 rm -rf ~/fusion-tests/ge-build ~/fusion-tests/prefix-fix ~/fusion-tests/logs
 podman rmi registry.gitlab.steamos.cloud/proton/steamrt4/sdk/x86_64:4.0.20260714.251823-0
-podman system prune
+podman image prune      # only unused images; leaves your other containers alone
 ```
+
+Don't use `podman system prune`: it also removes stopped containers, such as Paperless when it isn't
+running. `~/.ccache` (about 2 GB) speeds up a rebuild; delete it with `rm -rf ~/.ccache` when done.
 
 When GE-Proton releases a version with the fix, delete the build
 (`rm -rf ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix`) and move
