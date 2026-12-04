@@ -5,15 +5,20 @@
 - [x] `fusion360-check` reports the graphics driver
 - [ ] Test: launcher adds the OpenGL line on a fresh install (no Preferences click)
 
-## 2. Boxes outside Fusion — solved by native Wayland
+## 2. Boxes outside Fusion — solved by native Wayland - Sign in handling
 - [x] XWayland issue (same with GE-Proton 10 and 11) → native Wayland is the default now
 - [x] Clean install on GE-Proton11-16; sign-in works in XWayland mode
 - [x] Running in native Wayland after sign-in (`fusion360-check` shows the running mode)
 - [x] Launcher: first start automatically in XWayland; sign-in links follow the running mode
-- [x] Wayland sign-in under umu: still crashes GNOME Shell — cause is Mesa's Intel driver
-      (`iris_nir_analyze_ubo_ranges`, Mesa 26.2.7) → keep the XWayland first start
-- [ ] Report to Mesa (Fedora Problem Reporting or gitlab.freedesktop.org/mesa/mesa)
-- [ ] Retest the Wayland sign-in once Fedora ships Mesa 26.3
+- [x] First start switched to native Wayland on the Intel GPU; no XWayland in the default flow
+- [x] Wayland sign-in under umu: still crashes GNOME Shell → keep the XWayland first start
+- [x] Cause: NVIDIA → Intel frame hand-off (`execbuf ENOMEM` → SIGABRT in `_iris_batch_flush`);
+      also once in daily use with DirectX 11. On the Intel iGPU (`FUSION_GPU=intel`): no crash
+- [x] Reported with backtraces + Intel test on [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (Mesa 26.2.7 and 26.2.8 crash)
+- [ ] Watch #16162 for a patch (recover instead of abort) and test it
+- [ ] Rate Fusion's speed on the Intel iGPU (fallback or only a test mode?)
+- [ ] Retest after NVIDIA driver / Mesa / GE-Proton updates (26.3.1 still crashes per #16162)
+- [ ] Intel sign-in shows a "Sign in Failure" box, but sign-in succeeds after OK (cosmetic; cause unknown)
 
 ## 3. Native Wayland
 - [ ] Report the resize / "+" black view to GE-Proton (draft in the chat log; add Fusion version + `PROTON_LOG=1` log)
@@ -39,7 +44,8 @@
 - [ ] First run installs Fusion into `~/.var/app/<id>/`
 - [ ] Sign-in hand-off into the sandbox: export a `.desktop` with `MimeType=x-scheme-handler/adsk;x-scheme-handler/adskidmgr;`
       that runs the Flatpak with `%u` (known weak spot: Bottles issue #460)
-- [ ] Keep both `--socket=wayland` and `--socket=fallback-x11` so the first-start XWayland fallback works
+- [ ] `--socket=wayland` (keep `--socket=fallback-x11` only for the manual XWayland fallback)
+- [ ] Test the Intel-GPU first start on a fresh prefix
 - [ ] NVIDIA GL extension + PRIME variables
 - [ ] Publish a `.flatpak` bundle on GitHub releases
 

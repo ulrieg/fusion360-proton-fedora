@@ -67,21 +67,28 @@ OPTS="$(find "$PREFIX/pfx/drive_c/users" \
           -print -quit 2>/dev/null)"
 
 # Choose Wayland or XWayland, unless FUSION_WAYLAND was given explicitly.
-# - A sign-in link follows the mode of the running Fusion (same Wine session).
-# - The first start (and its sign-in) runs in XWayland: in native Wayland mode it crashed
-#   GNOME Shell. Every later start uses native Wayland.
+# - A sign-in link follows the mode and GPU of the running Fusion (same Wine session).
+# - The first start (and its sign-in) runs on the Intel iGPU: on NVIDIA, Fusion's sign-in window
+#   crashes GNOME Shell (NVIDIA -> Intel frame hand-off). Every later start uses NVIDIA.
+RUNNING_ENV=""
+if [[ "${1:-}" == adskidmgr:* ]]; then
+  RUNNING="$(pgrep -f Fusion360.exe | head -n1)"
+  [ -n "$RUNNING" ] && RUNNING_ENV="$(cat "/proc/$RUNNING/environ" 2>/dev/null | tr '\0' '\n')"
+  if [ -n "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ]; then
+    FUSION_GPU="$(sed -n 's/^FUSION_GPU=//p' <<<"$RUNNING_ENV")"
+  fi
+fi
 if [ -z "${FUSION_WAYLAND+x}" ]; then
   case "${1:-}" in
     ""|adskidmgr:*)
-      RUNNING="$(pgrep -f Fusion360.exe | head -n1)"
-      if [[ "${1:-}" == adskidmgr:* && -n "$RUNNING" ]]; then
-        cat "/proc/$RUNNING/environ" 2>/dev/null | tr '\0' '\n' | grep -q '^PROTON_ENABLE_WAYLAND=1$' \
-          && FUSION_WAYLAND=1 || FUSION_WAYLAND=0
-      elif [ -z "$OPTS" ]; then
-        FUSION_WAYLAND=0
-        echo "fusion360: first start - using XWayland mode (sign in, close Fusion, then: fusion360 --kill)"
+      if [ -n "$RUNNING_ENV" ]; then
+        grep -q '^PROTON_ENABLE_WAYLAND=1$' <<<"$RUNNING_ENV" && FUSION_WAYLAND=1 || FUSION_WAYLAND=0
       fi ;;
   esac
+fi
+if [ -z "$OPTS" ] && [ -z "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ] && [ "${1:-}" = "" ]; then
+  FUSION_GPU=intel
+  echo "fusion360: first start - using the Intel GPU for sign-in (sign in, close Fusion, then: fusion360 --kill)"
 fi
 if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
   export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
@@ -95,7 +102,13 @@ if [ "${FUSION_GPU:-nvidia}" = nvidia ]; then
   export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
   export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
 else
-  export DXVK_FILTER_DEVICE_NAME="Intel"        # test mode: Intel iGPU
+  # Intel iGPU only. NVIDIA's EGL is picked even without PRIME variables (Wayland mode uses EGL),
+  # so let EGL see only Mesa's driver.
+  export FUSION_GPU=intel                        # so a sign-in link uses the same GPU
+  export __GLX_VENDOR_LIBRARY_NAME=mesa
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export __VK_LAYER_NV_optimus=non_NVIDIA_only
+  export DXVK_FILTER_DEVICE_NAME="Intel"
 fi
 
 # Force Fusion's graphics driver to OpenGL: DirectX 11 gives white flashes under Proton

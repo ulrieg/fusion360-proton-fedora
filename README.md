@@ -26,7 +26,7 @@ Diagrams: `docs/how-it-works.drawio`. Open issues: [TODO.md](TODO.md).
 ```bash
 ./install.sh          # install/refresh launcher, menu entry, sign-in handler, icon
 fusion360             # start Fusion (native Wayland)
-FUSION_WAYLAND=0 fusion360   # XWayland fallback
+FUSION_GPU=intel fusion360   # Intel GPU (sign in again)
 fusion360 --winecfg   # Wine settings
 fusion360 --kill      # stop a hung Fusion
 fusion360-check       # find what's broken

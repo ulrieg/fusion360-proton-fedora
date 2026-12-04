@@ -20,7 +20,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix �
 | Original | This project |
 |---|---|
 | Fedora 43, KDE Plasma | Fedora 44, GNOME |
-| GE-Proton10-32 on XWayland | GE-Proton11-16, native Wayland (XWayland as fallback) |
+| GE-Proton10-32 on XWayland | GE-Proton11-16, native Wayland only (sign-in on the Intel GPU) |
 | Two launchers (Fusion + Identity Manager) | One `fusion360` launcher |
 | Steam for install and launch | No Steam: umu-launcher for both |
 | Fixed path to Fusion's folder | Finds the newest Fusion version after updates |
@@ -34,7 +34,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix �
 |---|---|
 | Install, sign-in, modelling (OpenGL, forced by the launcher) | DirectX 11: white flashes — not used |
 | Runs on the NVIDIA GPU, native Wayland: no boxes, multi-screen | 3D view black for a while on resize / "+" |
-| XWayland fallback (`FUSION_WAYLAND=0`) | XWayland: small boxes showing over other apps |
+| Sign-in on the Intel GPU (`FUSION_GPU=intel`) | Sign-in on NVIDIA crashes GNOME Shell — avoided automatically |
 
 Open issues and next steps are in `TODO.md` at the repo root.
 

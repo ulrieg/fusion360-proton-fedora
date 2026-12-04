@@ -57,6 +57,11 @@ DXVK_FILTER_DEVICE_NAME=NVIDIA       # DirectX 11 via DXVK
 
 The menu entry also sets `PrefersNonDefaultGPU=true`.
 
+`FUSION_GPU=intel fusion360` runs Fusion on the Intel iGPU instead. Wayland mode draws through
+EGL, and NVIDIA's EGL is picked even without the PRIME variables, so Intel mode also sets
+`__EGL_VENDOR_LIBRARY_FILENAMES=…/50_mesa.json` (EGL sees only Mesa). Check with `nvidia-smi`:
+no `Fusion360.exe`.
+
 ## Graphics
 
 ```text
@@ -88,15 +93,15 @@ To compare: `FUSION_QT_FONTENGINE=native fusion360`.
 ## Wayland
 
 Fusion runs with **Wine's native Wayland driver** (`PROTON_ENABLE_WAYLAND=1`, on by default).
-XWayland mode is kept as a fallback: `FUSION_WAYLAND=0 fusion360`.
+XWayland mode is kept as an emergency fallback (`FUSION_WAYLAND=0 fusion360`), never chosen automatically.
 
-The launcher picks the mode itself unless `FUSION_WAYLAND` is set:
-- **first start** (Fusion's options file doesn't exist yet) → XWayland, because the sign-in in
-  Wayland mode crashes GNOME Shell (Mesa's Intel driver, see Troubleshooting);
-- **sign-in link** (`adskidmgr://`) → the same mode as the running Fusion (one Wine session);
-- **everything else** → native Wayland.
+The launcher picks the GPU and mode itself:
+- **first start** (Fusion's options file doesn't exist yet) → native Wayland on the **Intel GPU**,
+  because Fusion's sign-in window on NVIDIA crashes GNOME Shell (see Troubleshooting);
+- **sign-in link** (`adskidmgr://`) → the same mode and GPU as the running Fusion (one Wine session);
+- **everything else** → native Wayland on NVIDIA.
 
-| | Native Wayland (default) | XWayland (fallback) |
+| | Native Wayland (default) | XWayland (emergency fallback) |
 |---|---|---|
 | How it draws | Wine Wayland driver | Wine X11 driver → XWayland |
 | Boxes outside Fusion | none (pop-ups belong to the window) | yes (pop-ups escape as X11 windows) |

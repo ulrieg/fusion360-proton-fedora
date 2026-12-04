@@ -23,14 +23,14 @@
 | "Executable not found" | Fusion update moved files — check the `find` path in `bin/fusion360` |
 | "Proton not found" | reinstall GE-Proton11-16-x86_64 or change `PROTON_VERSION` |
 | "umu-run not found" | build umu-launcher (see [Setup](setup.md)); `~/.local/bin` must be on `PATH` |
-| `MESA-EGL: … failed to create dri2 screen` | harmless: Mesa tries the NVIDIA card first, NVIDIA's driver takes over |
+| `MESA-EGL: … failed to create dri2 screen` | harmless: Mesa is asked about the NVIDIA card, NVIDIA's EGL takes over |
 | Odd crashes when started from a VS Code / venv terminal | venv CUDA libs in `LD_LIBRARY_PATH`; the launcher clears it — or start from the menu |
 | Long silence on first `fusion360` | normal (Proton updating the prefix) — don't Ctrl+C |
 | White flashes in the 3D view | DirectX 11 in use — the launcher forces OpenGL; check you didn't start with `FUSION_OPENGL=0` |
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
 | Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
-| Whole desktop freezes / logs out (GNOME Shell `SIGABRT` in `iris_nir_analyze_ubo_ranges`) | Mesa Intel driver bug, triggered by the sign-in in Wayland mode. The launcher does the first start in XWayland; for a later re-sign-in use `FUSION_WAYLAND=0 fusion360` |
+| Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
 | Windows-style title bar + thin white border (Wayland mode) | drawn by Wine on GNOME; no fix yet (Wine bugs 56726, 58271) — see [How it works](how-it-works.md#wayland) |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
@@ -70,13 +70,22 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 
 Newest first.
 
+**2026-12-03 — Cause of the GNOME Shell crashes.** 5 crashes today (4 at sign-in in Wayland
+mode, 1 in daily use with DirectX 11). Each: `intel: the execbuf ioctl keeps returning ENOMEM`,
+~15 s later SIGABRT in `_iris_batch_flush` ← `iris_fence_flush` ← `eglSwapBuffers` (mutter
+presenting its frame). (ABRT's `iris_nir_analyze_ubo_ranges` label was wrong: no debug symbols.)
+Same as Mesa #16162 (iris retries ENOMEM for 16 s, then aborts; niri + NVIDIA client there too) and GE-Proton #975. Still crashes on Mesa 26.2.8; 26.3.1 crashes too (niri report). Reported with backtraces on #16162. Fusion on the Intel
+iGPU in Wayland mode (`FUSION_GPU=intel`, needed an EGL vendor override): sign-out/sign-in
+works, no ENOMEM, sign-in window renders (black on NVIDIA) → the NVIDIA → Intel hand-off.
+Sign-in links now also follow the running Fusion's GPU. First start switched from XWayland to
+native Wayland on Intel — XWayland is no longer used automatically.
+
 **2026-12-03 — Install without Steam.** Removed everything, installed with `umu-run` into
 `~/.local/share/fusion360`. Found: umu prefixes have `pfx -> .`, and `find "$PREFIX/pfx"` doesn't
 follow it (`AdskIdentityManager.exe missing`) → search from `pfx/drive_c`. Sign-in link hung:
 umu's `waitforexitandrun` waits for the running Fusion → `PROTON_VERB=runinprefix` for links.
 Menu icon did nothing: GNOME's `PATH` lacks `~/.local/bin` → launcher adds it, logs to `launch.log`.
-Wayland sign-in retested: GNOME Shell SIGABRT in Mesa `iris_nir_analyze_ubo_ranges` (Mesa 26.2.7;
-26.2.8 has no matching fix) → keep the XWayland first start.
+Wayland sign-in retested: GNOME Shell crashed again (cause: entry above).
 
 **2026-12-03 — Clipped text.** "P" of the *Press Pull* tooltip cut off. corefonts/tahoma/fontsmooth
 and Selawik for Segoe UI: no change. Qt's GDI engine: no change. Qt's FreeType engine

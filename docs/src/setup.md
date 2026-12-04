@@ -92,26 +92,27 @@ fusion360-check        # all [ OK ]; graphics driver "not set yet" is expected
 fusion360
 ```
 
-- The launcher sees that Fusion has never run in this prefix and starts it in **XWayland mode**
-  (prints `first start - using XWayland mode`). In native Wayland mode the sign-in crashes
-  GNOME Shell (a Mesa Intel driver bug, see [Troubleshooting](troubleshooting.md)).
+- The launcher sees that Fusion has never run in this prefix and starts it on the **Intel GPU**
+  (prints `first start - using the Intel GPU for sign-in`). On NVIDIA, Fusion's sign-in window
+  crashes GNOME Shell (NVIDIA → Intel frame hand-off, see [Troubleshooting](troubleshooting.md)).
 - Click **Sign In** and log in in the browser; it hands back automatically (the sign-in link
-  uses the same mode as the running Fusion).
+  uses the same mode and GPU as the running Fusion).
 - Nothing to set for graphics: from the second start the launcher puts Fusion on **OpenGL**
   (check: *Preferences → General → Graphics driver*).
-- Close Fusion and run `fusion360 --kill` (Fusion is single-instance; a lingering XWayland
-  session would be reused). From now on `fusion360` starts in native Wayland, signed in.
+- Close Fusion and run `fusion360 --kill` (Fusion is single-instance; the Intel session would
+  be reused). From now on `fusion360` starts on NVIDIA, signed in.
 - With Fusion open, `fusion360-check` should say *Fusion is running on the NVIDIA GPU*.
 
-If Fusion asks you to sign in again later (signed out, login expired), do it in XWayland mode:
-`fusion360 --kill`, `FUSION_WAYLAND=0 fusion360`, sign in, close, `fusion360 --kill`.
+If Fusion asks you to sign in again later (signed out, login expired), do it on the Intel GPU:
+`fusion360 --kill`, `FUSION_GPU=intel fusion360`, sign in, close, `fusion360 --kill`.
 
 ## Daily use
 
 | Command | Does |
 |---|---|
 | `fusion360` / menu entry | start Fusion (native Wayland) |
-| `FUSION_WAYLAND=0 fusion360` | start Fusion in XWayland mode (fallback) |
+| `FUSION_GPU=intel fusion360` | start on the Intel GPU (sign-in again; slower 3D) |
+| `FUSION_WAYLAND=0 fusion360` | XWayland mode (emergency fallback, not used automatically) |
 | `FUSION_QT_FONTENGINE=native fusion360` | Qt's default text engine (to compare clipped text) |
 | `fusion360 --winecfg` | Wine settings |
 | `fusion360 --winetricks <verbs>` | install Windows components/fonts into the prefix |
