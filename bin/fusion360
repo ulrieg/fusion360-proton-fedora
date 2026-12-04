@@ -52,7 +52,8 @@ export PROTONPATH="$PROTON_DIR/$PROTON_VERSION"
 export GAMEID="umu-default"
 
 # Fusion tweaks (from the original guide)
-export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
+# export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
+export PROTON_USE_WINED3D="${PROTON_USE_WINED3D:-0}"   # DirectX via DXVK (Vulkan); 1 = WineD3D (OpenGL), for tests
 export DXVK_ASYNC=1
 export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
