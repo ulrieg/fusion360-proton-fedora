@@ -1,5 +1,12 @@
 *.log
 *.tar.gz
+*.xz
+*.zst
+
+# GE-Proton builds and test prefixes belong in ~/fusion-tests, not here
+ge-build/
+build/
+prefix-*/
 *.exe
 .~*.drawio*
 *.bkp

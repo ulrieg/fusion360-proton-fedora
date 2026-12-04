@@ -107,12 +107,19 @@ The launcher picks the GPU and mode itself:
 | Boxes outside Fusion | none (pop-ups belong to the window) | yes (pop-ups escape as X11 windows) |
 | Moving between screens | works | awkward (Super+Shift+←/→) |
 | Window frame | Windows-style title bar (GNOME doesn't draw frames for Wayland apps) | GNOME / Wine |
-| Known issue | 3D view black for a while on resize and on "+"; recovers on its own | slower start with GE-Proton 11 |
+| Known issue | 3D view black after move/resize/dialogs (fixed by the [patched GE-Proton](ge-proton-patch.md)); "+" (new design) dims the whole window black | slower start with GE-Proton 11 |
 
-Both use OpenGL; DirectX 11 has the same resize problem in Wayland mode.
+Both use OpenGL; DirectX 11 has the same black 3D view in Wayland mode.
 GE-Proton10-32 was tested too: its Wayland mode showed a black Home tab, so this project uses the 11 series.
 
-**Workaround for the resize issue:** keep Fusion maximised (Super+↑) and give it a moment after "+".
+**Black 3D view:** Wine stacked the surfaces of Fusion's child windows in the wrong order, so the
+full-window UI covered the 3D view — see [Patched GE-Proton](ge-proton-patch.md). With the
+official release: switch to another design tab and back.
+
+**"+" (new design):** Fusion dims its window with a 30 % transparent layer and opens "What do you
+want to create?" without an owner window. GNOME doesn't offer `wp_alpha_modifier_v1`, which Wine
+needs for a window's transparency, so the layer is drawn opaque (black); and the dialog opens as an
+unrelated window, often on the other screen, behind. Find it with the Activities overview.
 
 **The Windows-style title bar and thin white border** are drawn by Wine's Wayland driver itself.
 GNOME (mutter) doesn't do server-side decorations, so every Wayland app has to draw its own

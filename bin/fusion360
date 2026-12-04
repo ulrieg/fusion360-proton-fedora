@@ -11,15 +11,24 @@
 #   FUSION_WAYLAND=1 fusion360      force native Wayland, even on the first start
 #   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
 #   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
+#   PROTON_VERSION=GE-Proton11-16-x86_64 fusion360   the official release instead of the fix build
 #   PROTON_VERSION=<other> FUSION_PREFIX=<prefix> fusion360   test another Proton / prefix
 #
 # umu runs Proton inside the Steam Linux Runtime container, like Steam does.
 
 # ---- settings you may need to change after an update ----
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"
 PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"   # real path, works without Steam
+PROTON_RELEASE="GE-Proton11-16-x86_64"                        # the official GE-Proton release
+PROTON_FIX="GE-Proton11-16-fusionfix"                         # self-built, black 3D view fixed (docs: Patched GE-Proton)
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------
+
+# Use the self-built GE-Proton with the black-3D-view fix when it's installed, else the release.
+# PROTON_VERSION=<name> fusion360 still picks one explicitly.
+if [ -z "${PROTON_VERSION:-}" ]; then
+  PROTON_VERSION="$PROTON_RELEASE"
+  [ -x "$PROTON_DIR/$PROTON_FIX/proton" ] && PROTON_VERSION="$PROTON_FIX"
+fi
 
 # Started from the app icon: GNOME's PATH may lack ~/.local/bin (where umu-run lives), and the
 # output goes nowhere - so add the path, and log to a file when there's no terminal.
@@ -35,6 +44,7 @@ fi
 
 command -v umu-run >/dev/null || { echo "umu-run not found (build umu-launcher, see docs)" >&2; exit 1; }
 [ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] || { echo "Proton not found: $PROTON_DIR/$PROTON_VERSION" >&2; exit 1; }
+echo "fusion360: using $PROTON_VERSION"
 
 if [ -n "$FUSION_PREFIX" ]; then
   PREFIX="$FUSION_PREFIX"

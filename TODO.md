@@ -20,16 +20,27 @@
 - [ ] Retest after NVIDIA driver / Mesa / GE-Proton updates (26.3.1 still crashes per #16162)
 - [ ] Intel sign-in shows a "Sign in Failure" box, but sign-in succeeds after OK (cosmetic; cause unknown)
 
-## 3. Native Wayland
-- [ ] Report the resize / "+" black view to GE-Proton (draft in the chat log; add Fusion version + `PROTON_LOG=1` log)
-- [ ] Retest with each new GE-Proton release
+## 3. Native Wayland: black 3D view
+- [x] Cause: Wine stacks Fusion's full-window UI surface above the 3D view (`place_below`, last placed
+      on top) → mutter culls it, `Present timed out!` (WAYLAND_DEBUG log, 2026-12-04)
+- [x] Wine patch: stack client surfaces in the Win32 Z order (`patches/ge-proton/`), independent review
+- [x] Built GE-Proton11-16-fusionfix with it, tested: no black view on move/resize/dialogs/design switch
+- [x] Launcher + `fusion360-check` prefer the fix build when installed
+- [ ] Report to GE-Proton + PR with the patch (add Fusion version, logs, test result)
+- [ ] Retest with each new GE-Proton release; drop the build once it has the fix
+- [ ] Merge the `ge-proton-fix` branch into `main` once it ran a while
 
-## 4. Window frame
+## 4. "+" (new design)
+- [ ] Whole window black: Fusion's 30 % dimming layer (`SetLayeredWindowAttributes` alpha 76) drawn
+      opaque — GNOME lacks `wp_alpha_modifier_v1`. Idea: Wine applies the alpha to the pixels instead
+- [ ] "What do you want to create?" has no owner window → opens on the other screen, behind
+
+## 5. Window frame
 - [x] Windows-style title bar + white border in Wayland mode: drawn by Wine, GNOME has no
       server-side decorations → upstream limitation (Wine bugs 56726, 58271); watch those bugs
 - [ ] Dock grouping: find Fusion's Wayland app id for the menu entry
 
-## 5. Remove Steam: run with umu (branch `umu`)
+## 6. Remove Steam: run with umu (branch `umu`)
 - [x] Build umu 1.4.4 (`--user-install`), steamrt4 runtime downloaded
 - [x] Fusion from a prefix copy with `umu-run`: same as direct Proton
 - [x] Launcher uses `umu-run` (`--winetricks` added, `LD_LIBRARY_PATH` cleared)
@@ -39,7 +50,7 @@
 - [ ] Merge `umu` into `main`
 - [ ] Optional: `sudo dnf remove steam`
 
-## 6. Flatpak (after 5)
+## 7. Flatpak (after 5)
 - [ ] Manifest: umu + launcher + `.desktop` files
 - [ ] First run installs Fusion into `~/.var/app/<id>/`
 - [ ] Sign-in hand-off into the sandbox: export a `.desktop` with `MimeType=x-scheme-handler/adsk;x-scheme-handler/adskidmgr;`
@@ -49,7 +60,7 @@
 - [ ] NVIDIA GL extension + PRIME variables
 - [ ] Publish a `.flatpak` bundle on GitHub releases
 
-## 7. Clipped text
+## 8. Clipped text
 - [x] Fonts (corefonts, Selawik for Segoe UI): no change; Qt GDI engine: no change
 - [x] Qt FreeType engine (launcher default): fixes the bold tooltip titles
 - [ ] Some O/T still clipped with FreeType; retest with new GE-Proton releases (Wine DirectWrite)

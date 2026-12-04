@@ -16,6 +16,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix �
 | [Introduction](docs/src/introduction.md) | status, changes from the original guide |
 | [Setup](docs/src/setup.md) | prerequisites, install, first start, daily use |
 | [How it works](docs/src/how-it-works.md) | prefix, launcher, NVIDIA, graphics, Wayland, sign-in |
+| [Patched GE-Proton](docs/src/ge-proton-patch.md) | fix for the black 3D view: build, install, test |
 | [Troubleshooting & maintenance](docs/src/troubleshooting.md) | known problems, safe testing, git, fix log |
 
 Read as a book: `sudo dnf install mdbook && mdbook serve docs --open`.

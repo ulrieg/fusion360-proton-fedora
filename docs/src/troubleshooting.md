@@ -21,21 +21,23 @@
 | Menu icon does nothing, terminal works | GNOME's `PATH` lacks `~/.local/bin` (umu-run); the launcher adds it — see `launch.log` |
 | Sign-in doesn't return | `./install.sh`; check `xdg-open` is `/usr/bin/xdg-open`; or `fusion360 'adskidmgr://…'` |
 | "Executable not found" | Fusion update moved files — check the `find` path in `bin/fusion360` |
-| "Proton not found" | reinstall GE-Proton11-16-x86_64 or change `PROTON_VERSION` |
+| "Proton not found" | reinstall GE-Proton11-16-x86_64 (or the [patched build](ge-proton-patch.md)) or set `PROTON_VERSION` |
 | "umu-run not found" | build umu-launcher (see [Setup](setup.md)); `~/.local/bin` must be on `PATH` |
 | `MESA-EGL: … failed to create dri2 screen` | harmless: Mesa is asked about the NVIDIA card, NVIDIA's EGL takes over |
 | Odd crashes when started from a VS Code / venv terminal | venv CUDA libs in `LD_LIBRARY_PATH`; the launcher clears it — or start from the menu |
 | Long silence on first `fusion360` | normal (Proton updating the prefix) — don't Ctrl+C |
 | White flashes in the 3D view | DirectX 11 in use — the launcher forces OpenGL; check you didn't start with `FUSION_OPENGL=0` |
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
-| Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
+| Wayland mode: 3D view black after move, resize, a dialog or opening a design; Wine log: `Present timed out!` every second | Wine stacks Fusion's UI surface above the 3D view. Fix: [patched GE-Proton](ge-proton-patch.md). With the release: switch tab and back |
+| "+" (new design): whole window black, "What do you want to create?" not visible | Fusion's dimming layer is drawn opaque (GNOME lacks `wp_alpha_modifier_v1`); the dialog opens on the other screen, behind. Activities overview → pick the dialog |
+| Big design black for a few seconds after switching or closing a tab (no `Present timed out`) | Fusion rebuilding its 3D view: wait |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
 | Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
 | Windows-style title bar + thin white border (Wayland mode) | drawn by Wine on GNOME; no fix yet (Wine bugs 56726, 58271) — see [How it works](how-it-works.md#wayland) |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
 | GE-Proton 11 download is 9 bytes | file names have `-x86_64`; see [Setup](setup.md) |
-| Black 3D view | switch OpenGL ↔ DirectX 11 |
+| Black 3D view, not one of the above | switch OpenGL ↔ DirectX 11 |
 | Clipped text (first letter of tooltip titles) | the launcher uses Qt's FreeType engine; compare with `FUSION_QT_FONTENGINE=native fusion360` |
 | Slow, not in `nvidia-smi` | running on Intel — check the NVIDIA block in `bin/fusion360` |
 | Middle-drag does nothing | `sudo libinput debug-events`: no `BTN_MIDDLE` = the mouse doesn't send it |
@@ -70,6 +72,19 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 
 Newest first.
 
+**2026-12-04 — Black 3D view in Wayland mode: cause found, fixed.** Triggers: moving or resizing
+the window, a dialog taking focus, opening a design; same on the Intel GPU, with DXVK and WineD3D;
+not under XWayland. Fusion kept rendering and taking input (orbit applied while black); only a
+tab switch helped. `+waylanddrv` log: every swap of the 3D view `Present timed out!`, no frame
+callbacks. `WAYLAND_DEBUG=client`: the full-window UI child (DXVK, opaque region) and the
+OpenGL 3D child are both sub-surfaces placed with `place_below(parent)`; after a configure the UI
+one is placed last → on top → mutter culls the 3D view. A tab switch recreates the 3D child,
+which is then placed last. Wrote a Wine patch that stacks client surfaces in the Win32 Z order
+(`patches/ge-proton/`), reviewed independently, built GE-Proton11-16 with it (37 min): no black
+view on move, resize, dialogs, design switching; 0 `Present timed out`. Launcher prefers the
+build. Still open: "+" (new design) draws the window black (dimming layer opaque without
+`wp_alpha_modifier_v1`) and opens its dialog on the other screen.
+
 **2026-12-03 — Cause of the GNOME Shell crashes.** 5 crashes today (4 at sign-in in Wayland
 mode, 1 in daily use with DirectX 11). Each: `intel: the execbuf ioctl keeps returning ENOMEM`,
 ~15 s later SIGABRT in `_iris_batch_flush` ← `iris_fence_flush` ← `eglSwapBuffers` (mutter
@@ -101,7 +116,7 @@ now run. Found a Python venv's CUDA libs leaking in via `LD_LIBRARY_PATH` → la
 
 **2026-12-03 — Window frame in Wayland mode.** winecfg "decorate" off: no change. Wine draws
 its own frame under the Wayland driver; GNOME has no server-side decorations. Upstream limitation
-(Wine bugs 56726, 58271). Resize/"+" black view: no existing report found — not reported yet (draft, see TODO.md).
+(Wine bugs 56726, 58271). Resize/"+" black view: no existing report found — not reported yet (see 2026-12-04).
 
 **2026-12-03 — GNOME Shell crashes on first start.** Fresh prefix, first start and sign-in in
 native Wayland mode: GNOME Shell aborted 3× (SIGABRT, no stack trace), session logged out.
@@ -133,4 +148,4 @@ showed no `BTN_MIDDLE` — hardware, new mouse needed.
 **2026-12-01 — libheif i686 conflict.** `dnf install steam` failed with Updates repo off →
 install with `--enable-repo=updates`.
 
-Versions: Fedora 44 GNOME Wayland · NVIDIA 620.73.04, RTX 4060 Laptop · GE-Proton11-16 (earlier: 10-32)
+Versions: Fedora 44 GNOME 50 Wayland · NVIDIA 620.73.04, RTX 4060 Laptop · GE-Proton11-16 + Z-order patch (earlier: 10-32)

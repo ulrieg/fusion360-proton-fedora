@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # fusion360-check - check every part of the setup and report what's broken
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"   # keep in sync with bin/fusion360
 PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"
+PROTON_RELEASE="GE-Proton11-16-x86_64"      # keep these two in sync with bin/fusion360
+PROTON_FIX="GE-Proton11-16-fusionfix"
+if [ -z "${PROTON_VERSION:-}" ]; then        # same choice as the launcher
+  PROTON_VERSION="$PROTON_RELEASE"
+  [ -x "$PROTON_DIR/$PROTON_FIX/proton" ] && PROTON_VERSION="$PROTON_FIX"
+fi
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 ok()  { echo "  [ OK ] $*"; }
 bad() { echo "  [FAIL] $*"; }
@@ -43,7 +48,12 @@ else
   bad "umu-run not found (build umu-launcher with --user-install)"
 fi
 [ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] \
-  && ok "$PROTON_VERSION present" || bad "$PROTON_VERSION missing in $PROTON_DIR"
+  && ok "$PROTON_VERSION present (used by fusion360)" || bad "$PROTON_VERSION missing in $PROTON_DIR"
+if [ "$PROTON_VERSION" = "$PROTON_FIX" ]; then
+  echo "  [info] self-built GE-Proton with the black-3D-view fix (docs: Patched GE-Proton)"
+else
+  echo "  [info] official release: the 3D view can go black in Wayland mode (docs: Patched GE-Proton)"
+fi
 ls -d "$HOME"/.local/share/umu/steamrt* >/dev/null 2>&1 \
   && ok "Steam Linux Runtime: $(basename "$(ls -d "$HOME"/.local/share/umu/steamrt* | head -n1)")" \
   || echo "  [info] Steam Linux Runtime not downloaded yet (umu fetches it on first start)"
