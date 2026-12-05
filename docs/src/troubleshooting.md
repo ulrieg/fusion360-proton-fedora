@@ -32,7 +32,7 @@
 | "+" (new design): whole window black, "What do you want to create?" not visible | Fusion's dimming layer is drawn opaque (GNOME lacks `wp_alpha_modifier_v1`); the dialog opens on the other screen, behind. Activities overview → pick the dialog |
 | Big design black for a few seconds after switching or closing a tab (no `Present timed out`) | Fusion rebuilding its 3D view: wait |
 | Wayland mode: Fusion freezes, window black or unchanged; Wine log: `Compositor dismissed popup` thousands of times | Fusion's notification pop-up is closed by GNOME and reopened by Wine in a loop, blocking Fusion. Happens when the window is restored onto the other screen while a notification shows, also on the release. `fusion360 --kill`; avoid it by keeping Fusion maximised. Fixed by patch 2 in [Patched GE-Proton](ge-proton-patch.md) |
-| Wayland mode, patched build: 3D view stays on the old picture or black after closing or switching a changed design; new views never appear | Fusion's OpenGL context stuck on a worker thread (seen with the v2 build, not reproduced lately). Save the log, and while it's frozen: `sudo gdb -p $(pgrep -x Fusion360.exe \| head -1) -batch -ex "thread apply all bt 25" > ~/fusion-tests/logs/backtrace.txt`. Then `fusion360 --kill` |
+| 3D view stays on the old picture or black after closing a changed design with Don't save; new 3D views stay empty until restart | Fusion's cleanup thread ends while holding the shared OpenGL context, and Wine kept it reserved for the dead thread (a Wine `opengl32` bug, also on X11 and the release). `fusion360 --kill` and start again. Fixed by patch 3 in [Patched GE-Proton](ge-proton-patch.md) |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
 | Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
@@ -73,6 +73,19 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-05 — Frozen 3D view: patch 3.** Cause of the stuck OpenGL context found with
+`+wgl,+opengl,+thread`: after a changed design is closed with Don't save, a short-lived Fusion
+thread makes the shared context current, deletes the design's buffers (11 `glDeleteBuffers`) and
+exits without releasing it. Wine's `opengl32` frees nothing on thread exit, so the context stays
+bound to the dead thread: the UI thread's `wglMakeCurrent` fails with `ERROR_BUSY` (2,108 times,
+0 reached the driver), its GL calls go to `null_gl*`, and new 3D views never get OpenGL. Not from
+v2 (v2 only changed the timing). Patch 3 releases the context on thread exit: in Fusion the
+situation came up 5 times in two sessions and Fusion recovered every time. A test program
+(`patches/ge-proton/tests/gl-thread-exit-test.c`) shows it in a second: release FAIL, patched OK;
+upstream Wine 9.0 fails the same way. Reported to GE-Proton. Also: a test program for patch 2
+(`popup-loop-test.c`: 14,198 dismissals in 10 s on the release, 2 with the patch) and
+`fusion-check`, which reads a log and says whether the bug came up and the fix caught it.
 
 **2026-12-05 — Patch 2 tested; a stuck OpenGL context.** Patch 2 in Fusion: the window restored
 onto the other screen while the notification showed; 11 `Compositor dismissed popup`, 5 times held

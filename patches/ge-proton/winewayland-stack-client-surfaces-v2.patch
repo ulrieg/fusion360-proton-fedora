@@ -1,5 +1,5 @@
 From a69ae8443b7c21e75e042628996f8e225c33debb Mon Sep 17 00:00:00 2001
-From: Your Name <you@example.com>
+From: ulrieg <ulriegdt@gmail.com>
 Date: Fri, 4 Dec 2026 21:07:18 +0200
 Subject: [PATCH] winewayland: Stack the client surfaces of a toplevel's
  windows in the Win32 Z order.

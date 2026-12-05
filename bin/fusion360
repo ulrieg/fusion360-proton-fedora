@@ -19,7 +19,7 @@
 # ---- settings you may need to change after an update ----
 PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"   # real path, works without Steam
 PROTON_RELEASE="GE-Proton11-16-x86_64"                        # the official GE-Proton release
-PROTON_FIX="GE-Proton11-16-fusionfix"                         # self-built, black 3D view fixed (docs: Patched GE-Proton)
+PROTON_FIX="GE-Proton11-16-fusionfix"                         # self-built, 3D view fixes (docs: Patched GE-Proton)
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------
 
@@ -62,8 +62,7 @@ export PROTONPATH="$PROTON_DIR/$PROTON_VERSION"
 export GAMEID="umu-default"
 
 # Fusion tweaks (from the original guide)
-# export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
-export PROTON_USE_WINED3D="${PROTON_USE_WINED3D:-0}"   # DirectX via DXVK (Vulkan); 1 = WineD3D (OpenGL), for tests
+export PROTON_USE_WINED3D=0             # DirectX via DXVK (Vulkan), not WineD3D
 export DXVK_ASYNC=1
 export NO_AT_BRIDGE=1
 export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround

@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Your Name <you@example.com>
+From: ulrieg <ulriegdt@gmail.com>
 Date: Sat, 5 Dec 2026 12:50:00 +0200
 Subject: [PATCH] winewayland: Don't recreate a popup dismissed again at the
  same place.

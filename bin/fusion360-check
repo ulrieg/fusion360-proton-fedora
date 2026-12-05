@@ -50,9 +50,9 @@ fi
 [ -x "$PROTON_DIR/$PROTON_VERSION/proton" ] \
   && ok "$PROTON_VERSION present (used by fusion360)" || bad "$PROTON_VERSION missing in $PROTON_DIR"
 if [ "$PROTON_VERSION" = "$PROTON_FIX" ]; then
-  echo "  [info] self-built GE-Proton with the black-3D-view fix (docs: Patched GE-Proton)"
+  echo "  [info] self-built GE-Proton with the 3D view fixes (docs: Patched GE-Proton)"
 else
-  echo "  [info] official release: the 3D view can go black in Wayland mode (docs: Patched GE-Proton)"
+  echo "  [info] official release: the 3D view can go black or freeze in Wayland mode (docs: Patched GE-Proton)"
 fi
 ls -d "$HOME"/.local/share/umu/steamrt* >/dev/null 2>&1 \
   && ok "Steam Linux Runtime: $(basename "$(ls -d "$HOME"/.local/share/umu/steamrt* | head -n1)")" \

@@ -20,7 +20,7 @@
 - [ ] Retest after NVIDIA driver / Mesa / GE-Proton updates (26.3.1 still crashes per #16162)
 - [ ] Intel sign-in shows a "Sign in Failure" box, but sign-in succeeds after OK (cosmetic; cause unknown)
 
-## 3. Native Wayland: black 3D view
+## 3. Native Wayland: black or frozen 3D view
 - [x] Cause: Wine stacks Fusion's full-window UI surface above the 3D view (`place_below`, last placed
       on top) → mutter culls it, `Present timed out!` (WAYLAND_DEBUG log, 2026-12-04)
 - [x] Wine patch: stack client surfaces in the Win32 Z order (`patches/ge-proton/`), independent review
@@ -38,12 +38,15 @@
       stop recreating a popup dismissed again at the same place; independent review clean
 - [x] Build and test patch 2 (2026-12-05): loop stopped — 11 `Compositor dismissed popup`, held back
       5 times (`not recreating it there`) instead of ~560 a second; Fusion kept responding
-- [ ] Report patch 2 to GE-Proton as its own issue (draft ready)
-- [ ] No 3D view, old picture stays, after closing or switching a changed design (seen in every
-      session with the v2 build, never without it; then not reproduced). Log: a Fusion worker thread
-      takes the shared OpenGL context once and never gives it back, so new 3D views get no OpenGL.
-      If it comes back: gdb backtrace while frozen (troubleshooting), then tell GE
-- [ ] Retest with each new GE-Proton release; drop the build once it has the fix
+- [x] Reported patch 2 to GE-Proton as its own issue (#1092), with a test program that loops without Fusion
+- [x] No 3D view, old picture stays, after closing a changed design with Don't save: Fusion's cleanup
+      thread exits holding the shared OpenGL context, Wine kept it bound to the dead thread (`opengl32`
+      bug, not v2, also upstream Wine 9.0)
+- [x] Patch 3 (`patches/ge-proton/opengl32-release-context-of-exiting-thread.patch`): release the
+      context on thread exit. Tested 2026-12-05: Fusion recovered 5 of 5 times; test program FAIL → OK
+- [x] Reported patch 3 to GE-Proton, with a test program
+- [ ] Watch the GE issues (#1091, #1092, patch 3) for replies; the opengl32 bug is also upstream Wine's
+- [ ] Retest with each new GE-Proton release; drop the build once it has all three fixes
 - [ ] Merge the `ge-proton-fix` branch into `main` once it ran a while
 
 ## 8. "+" (new design)

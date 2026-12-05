@@ -107,7 +107,7 @@ The launcher picks the GPU and mode itself:
 | Boxes outside Fusion | none (pop-ups belong to the window) | yes (pop-ups escape as X11 windows) |
 | Moving between screens | works | awkward (Super+Shift+←/→) |
 | Window frame | Windows-style title bar (GNOME doesn't draw frames for Wayland apps) | GNOME / Wine |
-| Known issue | 3D view black after move/resize/dialogs (fixed by the [patched GE-Proton](ge-proton-patch.md)); "+" (new design) dims the whole window black | slower start with GE-Proton 11 |
+| Known issue | 3D view black after move/resize/dialogs, frozen after closing a changed design, pop-up freeze (fixed by the [patched GE-Proton](ge-proton-patch.md)); "+" (new design) dims the whole window black | slower start with GE-Proton 11 |
 
 Both use OpenGL; DirectX 11 has the same black 3D view in Wayland mode.
 GE-Proton10-32 was tested too: its Wayland mode showed a black Home tab, so this project uses the 11 series.

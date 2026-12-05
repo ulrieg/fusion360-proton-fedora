@@ -33,7 +33,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix �
 | Works | Known issues |
 |---|---|
 | Install, sign-in, modelling (OpenGL, forced by the launcher) | DirectX 11: white flashes — not used |
-| Runs on the NVIDIA GPU, native Wayland: no boxes, multi-screen | 3D view black after move/resize/dialogs — fixed with a [patched GE-Proton](ge-proton-patch.md) |
+| Runs on the NVIDIA GPU, native Wayland: no boxes, multi-screen | 3D view black after move/resize/dialogs or frozen after closing a changed design, pop-up freeze — fixed with a [patched GE-Proton](ge-proton-patch.md) |
 | | "+" (new design): whole window black, dialog on the other screen |
 | Sign-in on the Intel GPU (`FUSION_GPU=intel`) | Sign-in on NVIDIA crashes GNOME Shell — avoided automatically |
 
