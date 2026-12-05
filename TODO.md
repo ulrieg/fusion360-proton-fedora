@@ -30,10 +30,19 @@
 - [x] Launcher + `fusion360-check` prefer the fix build when installed
 - [ ] One black 3D view seen once, not reproduced (maybe after moving the window to the other
       screen): note the time (`date`) and keep the log if it happens again
-- [ ] Report to GE-Proton (issue draft ready; rebase onto GE master over 96dc92a)
-- [ ] Freeze: Fusion's 1×1 helper popup is dismissed by GNOME and reopened by Wine in a loop
-      (`Compositor dismissed popup` thousands of times) → UI blocked until `fusion360 --kill`.
-      Not from the patch; separate GE issue to look into
+- [x] Reported to GE-Proton with the v2 patch: accepted for the next GE-Proton release
+- [x] Freeze: Fusion's notification popup closed by GNOME and reopened by Wine in a loop
+      (`Compositor dismissed popup` thousands of times). Also on the release, so not from patch 1.
+      Trigger: window restored onto the other screen while the notification shows
+- [x] Patch 2 (`patches/ge-proton/winewayland-dont-recreate-popup-dismissed-again.patch`):
+      stop recreating a popup dismissed again at the same place; independent review clean
+- [x] Build and test patch 2 (2026-12-05): loop stopped — 11 `Compositor dismissed popup`, held back
+      5 times (`not recreating it there`) instead of ~560 a second; Fusion kept responding
+- [ ] Report patch 2 to GE-Proton as its own issue (draft ready)
+- [ ] No 3D view, old picture stays, after closing or switching a changed design (seen in every
+      session with the v2 build, never without it; then not reproduced). Log: a Fusion worker thread
+      takes the shared OpenGL context once and never gives it back, so new 3D views get no OpenGL.
+      If it comes back: gdb backtrace while frozen (troubleshooting), then tell GE
 - [ ] Retest with each new GE-Proton release; drop the build once it has the fix
 - [ ] Merge the `ge-proton-fix` branch into `main` once it ran a while
 

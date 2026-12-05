@@ -31,7 +31,8 @@
 | Wayland mode: 3D view black after move, resize, a dialog or opening a design; Wine log: `Present timed out!` every second | Wine stacks Fusion's UI surface above the 3D view. Fix: [patched GE-Proton](ge-proton-patch.md). With the release: switch tab and back |
 | "+" (new design): whole window black, "What do you want to create?" not visible | Fusion's dimming layer is drawn opaque (GNOME lacks `wp_alpha_modifier_v1`); the dialog opens on the other screen, behind. Activities overview → pick the dialog |
 | Big design black for a few seconds after switching or closing a tab (no `Present timed out`) | Fusion rebuilding its 3D view: wait |
-| Wayland mode: Fusion freezes, window black or unchanged; Wine log: `Compositor dismissed popup` thousands of times | A small Fusion popup is closed by GNOME and reopened by Wine in a loop, blocking Fusion. `fusion360 --kill` and start again; keep the log. Not fixed yet (see TODO §3) |
+| Wayland mode: Fusion freezes, window black or unchanged; Wine log: `Compositor dismissed popup` thousands of times | Fusion's notification pop-up is closed by GNOME and reopened by Wine in a loop, blocking Fusion. Happens when the window is restored onto the other screen while a notification shows, also on the release. `fusion360 --kill`; avoid it by keeping Fusion maximised. Fixed by patch 2 in [Patched GE-Proton](ge-proton-patch.md) |
+| Wayland mode, patched build: 3D view stays on the old picture or black after closing or switching a changed design; new views never appear | Fusion's OpenGL context stuck on a worker thread (seen with the v2 build, not reproduced lately). Save the log, and while it's frozen: `sudo gdb -p $(pgrep -x Fusion360.exe \| head -1) -batch -ex "thread apply all bt 25" > ~/fusion-tests/logs/backtrace.txt`. Then `fusion360 --kill` |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
 | Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
@@ -72,6 +73,24 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-05 — Patch 2 tested; a stuck OpenGL context.** Patch 2 in Fusion: the window restored
+onto the other screen while the notification showed; 11 `Compositor dismissed popup`, 5 times held
+back, instead of ~2,800 in 5 s before. Fusion kept responding. Separately, with the v2 build a 3D
+view sometimes stayed on the old picture after closing or switching a changed design. A/B: every
+v2 session had 3D views that never got OpenGL (2–5), two sessions without v2 had none (21 views).
+`+wgl` log: a Fusion worker thread takes the shared OpenGL context once (on a small hidden helper
+window) and never gives it back; Wine then refuses it to the UI thread (busy on another thread), so
+new 3D views get no OpenGL. Why only with v2 is unknown; later runs didn't reproduce it. Rebuild
+lessons now in [Patched GE-Proton](ge-proton-patch.md): `make wine-dist`, and the xz `Error 127`.
+
+**2026-12-05 — Pop-up loop: patch 2.** The freeze at the end of the v2 test also happens on the
+official GE-Proton11-16 release (281 `Compositor dismissed popup` for one window), so it's not from
+the stacking patch. Trigger: Fusion's notification pop-up ("MessageTray") sits at the bottom right of
+the screen Fusion is maximised on; when the window is restored onto the other screen, the pop-up no
+longer touches it, GNOME closes it, and Wine reopened it at once, ~130 times a second. Patch 2
+reopens it once, then leaves it closed until the pop-up or its window moves or it's hidden.
+Independent review clean; tested the same day (see below).
 
 **2026-12-05 — Black 3D view fix v2 tested.** v1 had fixed the black view but froze after a long
 session, so v2 moves surfaces only when the Win32 order changed or Wine placed one on top, and

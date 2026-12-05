@@ -1,8 +1,9 @@
 # Patched GE-Proton (black 3D view fix)
 
 In native Wayland mode, GE-Proton11-16 turns Fusion's 3D view black after moving or resizing the
-window, opening a dialog or a design. `patches/ge-proton/` holds a Wine patch that fixes it. Until
-GE-Proton ships a fix, build GE-Proton11-16 with it yourself. The launcher uses that build
+window, opening a dialog or a design, and can freeze Fusion when its window moves to the other
+screen. `patches/ge-proton/` holds two Wine patches that fix this. Until GE-Proton ships fixes,
+build GE-Proton11-16 with them yourself. The launcher uses that build
 (`GE-Proton11-16-fusionfix`) automatically when it's installed, else the official release.
 
 ## What was wrong
@@ -21,12 +22,25 @@ window changes order, is shown or hidden) and stacks their surfaces in it, like 
 Whenever Wine places one of them on top, the ones that belong above it go straight back on top.
 Surfaces are only moved when the order actually changed.
 
+### Freeze when the window changes screen (patch 2)
+
+Fusion keeps a small notification pop-up ("MessageTray") at the bottom-right corner of the screen
+it's maximized on. When its window is restored onto the other screen, that pop-up no longer touches
+its window, so GNOME closes it — and Wine reopened it at the same place straight away, where GNOME
+closed it again, about 130 times a second. Fusion's UI froze meanwhile (log: `Compositor dismissed
+popup` thousands of times). This happens on the official GE-Proton11-16 release too.
+
+Patch 2 lets Wine reopen a closed pop-up once, as before. If it's closed again at the same place,
+Wine leaves it closed until the pop-up or its window moves, or it's hidden. The notification doesn't
+show while it's on the other screen, but Fusion keeps working.
+
 | | |
 |---|---|
-| Patch | `patches/ge-proton/winewayland-stack-client-surfaces-v2.patch` |
+| Patch 1 (black 3D view) | `patches/ge-proton/winewayland-stack-client-surfaces-v2.patch` |
+| Patch 2 (pop-up loop) | `patches/ge-proton/winewayland-dont-recreate-popup-dismissed-again.patch`, applied after patch 1 |
 | Applies to | GE-Proton11-16 (Wine Wayland driver: `wayland_surface.c`, `window.c`, `waylanddrv.h`) |
-| Tested | v2 (2026-12-05): every new 3D view stacked on top, no black view on move, resize, dialogs, new designs, design switching; 1 `Present timed out` in the whole session (moving between screens). One black view seen once, not reproduced |
-| Known freeze | Not from this patch: Fusion's 1×1 helper pop-up gets closed by GNOME and reopened by Wine in a loop (`Compositor dismissed popup` thousands of times), which blocks Fusion's UI — black/frozen until `fusion360 --kill` |
+| Tested | Patch 1 (2026-12-05): every new 3D view stacked on top, no black view on move, resize, dialogs, new designs, design switching; 1 `Present timed out` in the whole session (moving between screens). One black view seen once, not reproduced |
+| Tested | Patch 2: reviewed and compile-tested, **not yet run in Fusion** |
 | Not fixed by it | "+" (new design): whole window black, dialog on the other screen — see Troubleshooting |
 
 ## Build
@@ -62,32 +76,32 @@ git submodule status | grep -E '^[-+U]'
 ```
 Must print nothing (all 45 parts are there).
 
-### 3. Add the patch
+### 3. Add the patches
 
 Set `REPO` to where this repo is cloned:
 ```bash
 REPO=~/path/to/fusion360-repo
 ```
 ```bash
-ls -l "$REPO/patches/ge-proton/winewayland-stack-client-surfaces-v2.patch"
+ls -l "$REPO"/patches/ge-proton/*.patch
 ```
-Must list the file. If not, fix `REPO` first.
+Must list both patches. If not, fix `REPO` first.
 ```bash
-cp "$REPO/patches/ge-proton/winewayland-stack-client-surfaces-v2.patch" patches/wine-hotfixes/pending/
+cp "$REPO"/patches/ge-proton/*.patch patches/wine-hotfixes/pending/
 ```
 ```bash
-ls -l patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-v2.patch
+ls -l patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-v2.patch patches/wine-hotfixes/pending/winewayland-dont-recreate-popup-dismissed-again.patch
 ```
-Must list the file.
+Must list both files.
 
-Add it to GE's patch script, so it's applied last:
+Add them to GE's patch script, so they're applied last, patch 1 first:
 ```bash
-sed -i '/echo "WINE: RUN AUTOCONF TOOLS\/MAKE_REQUESTS"/i\    echo "WINE: -WINEWAYLAND- stack client surfaces in the Win32 Z order v2 (Autodesk Fusion black 3D view)"\n    apply_patch "../patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-v2.patch"\n' patches/protonprep-valve-staging.sh
+sed -i '/echo "WINE: RUN AUTOCONF TOOLS\/MAKE_REQUESTS"/i\    echo "WINE: -WINEWAYLAND- stack client surfaces in the Win32 Z order v2 (Autodesk Fusion black 3D view)"\n    apply_patch "../patches/wine-hotfixes/pending/winewayland-stack-client-surfaces-v2.patch"\n    echo "WINE: -WINEWAYLAND- dont recreate a popup dismissed again (Autodesk Fusion popup loop)"\n    apply_patch "../patches/wine-hotfixes/pending/winewayland-dont-recreate-popup-dismissed-again.patch"\n' patches/protonprep-valve-staging.sh
 ```
 ```bash
-grep -n -A1 'Win32 Z order v2' patches/protonprep-valve-staging.sh
+grep -n -A1 'Win32 Z order v2\|popup dismissed again' patches/protonprep-valve-staging.sh
 ```
-Must print the 2 new lines.
+Must print the 4 new lines, patch 1 first.
 
 ### 4. Apply all patches (once only)
 
@@ -95,9 +109,9 @@ Must print the 2 new lines.
 ./patches/protonprep-valve-staging.sh &> patchlog.txt; echo "exit code: $?"
 ```
 ```bash
-grep -n -A4 'Win32 Z order v2' patchlog.txt
+grep -n -A4 'Win32 Z order v2\|popup dismissed again' patchlog.txt
 ```
-Must show 3x `patching file`.
+Must show 3x `patching file` under each of the two.
 ```bash
 grep -n -E "Hunk #[0-9]+ FAILED|malformed patch|No such file" patchlog.txt
 ```
@@ -105,7 +119,11 @@ Must print nothing.
 ```bash
 grep -c 'toplevel=%p %u/%u hwnd=%p' wine/dlls/winewayland.drv/window.c
 ```
-Must print `1`. If it prints `0`, the patch is not in: **stop, don't build** (see the notes below).
+```bash
+grep -c 'not recreating it there' wine/dlls/winewayland.drv/wayland_surface.c
+```
+Both must print `1`. If one prints `0`, that patch is not in: **stop, don't build** (see the notes
+below).
 
 ### 5. Build
 
@@ -130,28 +148,48 @@ The finished build is in `~/fusion-tests/ge-build/build/dist/`; it's installed f
 
 - **Step 4:** one `can't find file to patch` is expected. GE's own RSX3D patch also edits Wine's
   generated `configure`, which the last preparation step regenerates anyway.
-- **GE's script does not stop when the patch file is missing.** It prints `No such file or
+- **GE's script does not stop when a patch file is missing.** It prints `No such file or
   directory` and builds plain GE-Proton under the fix name. The last check of step 4 catches that.
-- **Patch missing after step 4?** No new clone needed. The patch only changes driver source files,
-  so apply it to the prepared source, then run step 5 again (only the driver recompiles):
+- **A patch missing after step 4?** No new clone needed. The patches only change driver source
+  files, so apply the missing one to the prepared source (patch 1 before patch 2), then run step 5
+  again (only the driver recompiles):
   ```bash
   cd ~/fusion-tests/ge-build/proton-ge-custom/wine
   ```
   ```bash
   git apply --check "$REPO/patches/ge-proton/winewayland-stack-client-surfaces-v2.patch"
   ```
-  Must print nothing.
+  Must print nothing; then apply it:
   ```bash
   git apply "$REPO/patches/ge-proton/winewayland-stack-client-surfaces-v2.patch"
   ```
+  The same for patch 2:
   ```bash
-  grep -c 'toplevel=%p %u/%u hwnd=%p' dlls/winewayland.drv/window.c
+  git apply --check "$REPO/patches/ge-proton/winewayland-dont-recreate-popup-dismissed-again.patch"
   ```
-  Must print `1`.
+  ```bash
+  git apply "$REPO/patches/ge-proton/winewayland-dont-recreate-popup-dismissed-again.patch"
+  ```
+  Then the two checks from the end of step 4 (without `wine/` in the path) must both print `1`.
 - **Rebuilds:** don't use the `GE-Proton11-16-fusionfix.tar.gz` from a second `make redist`. GE's
   packing step moves the new build *into* the folder left by the first one
   (`GE-Proton11-16-fusionfix/redist/`), so the tar.gz still holds the old build at the top. Install
   from `dist/` as below: it always has the latest build.
+- **Rebuild after changing a patch** (e.g. `git apply` or `git apply -R` in `wine/`): don't use
+  `make redist` again, rebuild only Wine. `make` skips it while its marker files exist, so delete
+  them first:
+  ```bash
+  cd ~/fusion-tests/ge-build/build && rm -f .wine-x86_64-build .wine-x86_64-dist .wine-i386-build .wine-i386-dist && systemd-inhibit --what=sleep:idle --why="GE-Proton build" make -j$(nproc) wine-dist &> log-wine; echo "exit code: $?"
+  ```
+  Must print `exit code: 0`; then install from `dist/` as below. (`make wine` does nothing: a
+  folder named `wine` makes it count as up to date.)
+- **`Error 127` in `src-xz` (`aclocal.m4`):** `make` wants to regenerate xz's build files with a
+  tool that isn't there. The files are fine; mark them up to date, then run the build again:
+  ```bash
+  cd ~/fusion-tests/ge-build/build/src-xz && touch aclocal.m4 && sleep 1 && find . -name Makefile.in -exec touch {} + && touch -c configure config.h.in && echo "xz timestamps fixed"
+  ```
+- **Check the time of the build** before installing: if `make` failed, `dist/` still holds the old
+  build. `ls -l --time-style=+%H:%M dist/files/lib/wine/x86_64-unix/winewayland.so` must show now.
 - **Don't run step 4 twice** on the same clone. To start over, delete
   `~/fusion-tests/ge-build/proton-ge-custom` and begin at step 2.
 - `--relabel-volumes` is needed with SELinux.
@@ -172,8 +210,11 @@ cp -a ~/fusion-tests/ge-build/build/dist ~/.local/share/Steam/compatibilitytools
 ```bash
 grep -c -a 'toplevel=%p %u/%u hwnd=%p' ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix/files/lib/wine/x86_64-unix/winewayland.so
 ```
-Must print `1`. If it prints `0`, the installed build has no patch: **don't test**, go back to the
-notes above.
+```bash
+grep -c -a 'not recreating it there' ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-fusionfix/files/lib/wine/x86_64-unix/winewayland.so
+```
+Both must print `1`. If one prints `0`, the installed build lacks that patch: **don't test**, go
+back to the notes above.
 ```bash
 fusion360-check
 ```
@@ -224,7 +265,10 @@ Test, in this order:
 1. Open a design. Drag the title bar, resize, maximise and un-maximise, open a dialog.
 2. Create a new design, then switch fast between 3–4 designs for a few minutes.
 3. Start a new design, minimise Fusion while it loads, then restore it.
-4. Keep working normally for a longer session (v1 froze after a while).
+4. Pop-up loop (patch 2): maximise Fusion on one screen, save a design so a notification shows at
+   the bottom right, then un-maximise Fusion while it's showing so it jumps to the other screen.
+   Fusion must keep responding.
+5. Keep working normally for a longer session.
 
 If the 3D view goes black or freezes, save the log straight away (from another terminal):
 ```bash
@@ -243,6 +287,14 @@ Must be more than `0`, otherwise this run didn't use the patch.
 grep -c 'Present timed out' ~/fusion-tests/logs/steam-default.log
 ```
 `0`, or a few at start.
+```bash
+grep -c 'Compositor dismissed popup' ~/fusion-tests/logs/steam-default.log
+```
+A handful at most (before patch 2: hundreds to thousands in a loop).
+```bash
+grep -c 'not recreating it there' ~/fusion-tests/logs/steam-default.log
+```
+At least `1` if step 4 triggered the loop: patch 2 stopped it.
 ```bash
 grep 'update_client_stack_order' ~/fusion-tests/logs/steam-default.log | tail -20
 ```
