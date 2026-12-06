@@ -164,4 +164,27 @@ case "${1:-}" in
 esac
 
 [ -n "$EXE" ] || { echo "Executable not found - run fusion360-check" >&2; exit 1; }
-exec umu-run "$EXE" "$@"
+# Sign-in links run alongside the running Fusion: hand over to umu-run as before.
+[ "${1:-}" = "" ] || exec umu-run "$EXE" "$@"
+
+# Fusion leaves Autodesk background services (ADPClientService.exe) running after its window is
+# closed. They keep the Wine session alive (wineserver keeps the CPU busy) and umu-run waiting.
+# So watch Fusion360.exe itself: once it has exited and stayed gone for 10 s (an update may
+# restart it), end the session like `fusion360 --kill`.
+umu-run "$EXE" &
+UMU_PID=$!
+seen=0; gone=0
+while kill -0 "$UMU_PID" 2>/dev/null; do
+  sleep 2
+  if pgrep -f '^[A-Za-z]:\\.*\\Fusion360\.exe' >/dev/null; then   # the Windows process, not umu's
+    seen=1; gone=0
+  elif [ "$seen" = 1 ]; then
+    gone=$((gone + 2))
+    if [ "$gone" -ge 10 ]; then
+      echo "fusion360: Fusion closed - ending its background services"
+      WINEPREFIX="$PREFIX/pfx" "$PROTONPATH/files/bin/wineserver" -k 2>/dev/null
+      break
+    fi
+  fi
+done
+wait "$UMU_PID"
