@@ -4,11 +4,8 @@ Run Autodesk Fusion on Fedora 44 Workstation with GE-Proton11-17 and Wine's nati
 driver, on the NVIDIA GPU of a hybrid laptop.
 
 > **Native Wayland fixes are in GE-Proton11-17.** The fixes for the black or frozen 3D view and the pop-up freeze when moving Fusion to another screen are included in GE-Proton11-17, which this setup now uses.
-> **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
 
-> **Keep Fusion maximised.** Maximise the window (Super+↑) and don't move or resize it while you
-> work — then the 3D view stays visible. Moving, resizing or un-maximising it can turn the 3D view
-> black (a Wine Wayland bug); switch to another design tab and back to get it back.
+> **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
 
 ```text
 RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-17 → Wine prefix → Fusion → Wine Wayland driver → GNOME
