@@ -57,8 +57,9 @@ fusion360-check
 **6. Sign in:** run `fusion360`, click **Sign In** and log in in the browser, then close Fusion.
 From then on, start it from the menu or with `fusion360`.
 
-A sign-in failure dialog may appear after you log in in the browser: ignore it, Fusion is
-signed in.
+- A "sign-in failed" dialog may appear afterwards: ignore it, Fusion is signed in.
+- Hybrid mode only: signing in on NVIDIA can crash GNOME, so the launcher does the first
+  sign-in on the Intel GPU automatically.
 
 ## Use
 
