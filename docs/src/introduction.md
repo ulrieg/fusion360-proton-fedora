@@ -12,7 +12,7 @@ It runs **Autodesk Fusion** on **Fedora 44 Workstation (GNOME, Wayland)** on a h
 > Fedora updates can break it — [Troubleshooting](troubleshooting.md) covers how to fix it.
 
 ```text
-RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix → Fusion → Wine Wayland driver → GNOME
+RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-17 → Wine prefix → Fusion → Wine Wayland driver → GNOME
 ```
 
 ## Changes from the original guide
@@ -20,7 +20,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-16 → Wine prefix �
 | Original | This project |
 |---|---|
 | Fedora 43, KDE Plasma | Fedora 44, GNOME |
-| GE-Proton10-32 on XWayland | GE-Proton11-16, native Wayland only (sign-in on the Intel GPU) |
+| GE-Proton10-32 on XWayland | GE-Proton11-17, native Wayland only (sign-in on the Intel GPU) |
 | Two launchers (Fusion + Identity Manager) | One `fusion360` launcher |
 | Steam for install and launch | No Steam: umu-launcher for both |
 | Fixed path to Fusion's folder | Finds the newest Fusion version after updates |

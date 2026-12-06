@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # fusion360-check - check every part of the setup and report what's broken
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"   # keep in sync with bin/fusion360
+PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-17-x86_64}"   # keep in sync with bin/fusion360
 PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 ok()  { echo "  [ OK ] $*"; }

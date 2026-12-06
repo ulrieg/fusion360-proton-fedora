@@ -3,7 +3,7 @@
 ## The two phases
 
 ```text
-Install (once):  umu-run → GE-Proton11-16 → Fusion downloader → Wine prefix with Fusion → save prefix path
+Install (once):  umu-run → GE-Proton11-17 → Fusion downloader → Wine prefix with Fusion → save prefix path
 Daily:           menu icon → fusion360 → umu-run → Steam Linux Runtime → Proton → Fusion
 ```
 
@@ -14,7 +14,7 @@ per-app fixes. GE-Proton officially supports running outside Steam only this way
 ## Proton and the prefix
 
 - **Proton** = Wine + DXVK. Translates Windows calls to Linux; not an emulator or VM.
-- **GE-Proton11-16 is pinned** in `bin/fusion360` — tested with Fusion and the Wine Wayland driver.
+- **GE-Proton11-17 is pinned** in `bin/fusion360` — tested with Fusion and the Wine Wayland driver.
   Test newer releases with `PROTON_VERSION=<new> FUSION_PREFIX=<copy> fusion360` before switching.
 - **Prefix** = a fake Windows `C:` drive. The Client Downloader installs Fusion **per user**:
 

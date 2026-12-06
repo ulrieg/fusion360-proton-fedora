@@ -16,7 +16,7 @@
 # umu runs Proton inside the Steam Linux Runtime container, like Steam does.
 
 # ---- settings you may need to change after an update ----
-PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-16-x86_64}"
+PROTON_VERSION="${PROTON_VERSION:-GE-Proton11-17-x86_64}"
 PROTON_DIR="$HOME/.local/share/Steam/compatibilitytools.d"   # real path, works without Steam
 PREFIX_FILE="$HOME/.config/fusion360-proton/prefix"
 # ----------------------------------------------------------

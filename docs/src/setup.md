@@ -18,7 +18,7 @@ sudo dnf --enable-repo=updates install xorg-x11-drv-nvidia-libs.i686 curl git ma
 `--enable-repo=updates` matters if you keep Fedora's Updates repo switched off: the 32-bit
 NVIDIA libraries must match the 64-bit versions installed from Updates.
 
-## 2. GE-Proton11-16
+## 2. GE-Proton11-17
 
 GE-Proton 11 releases have the architecture in the file and folder names (`-x86_64`).
 It goes in `~/.local/share/Steam/compatibilitytools.d` — just the folder umu searches;
@@ -26,11 +26,11 @@ Steam itself isn't needed:
 
 ```bash
 cd /tmp
-curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.tar.gz
-curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-16/GE-Proton11-16-x86_64.sha512sum
-sha512sum -c GE-Proton11-16-x86_64.sha512sum
+curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/GE-Proton11-17-x86_64.tar.gz
+curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/GE-Proton11-17-x86_64.sha512sum
+sha512sum -c GE-Proton11-17-x86_64.sha512sum
 mkdir -p ~/.local/share/Steam/compatibilitytools.d
-tar -xf GE-Proton11-16-x86_64.tar.gz -C ~/.local/share/Steam/compatibilitytools.d/
+tar -xf GE-Proton11-17-x86_64.tar.gz -C ~/.local/share/Steam/compatibilitytools.d/
 ```
 
 **umu-launcher** runs Proton inside the Steam Linux Runtime container, like Steam does — the
@@ -61,7 +61,7 @@ curl -fL 'https://dl.appstreaming.autodesk.com/production/installers/Fusion%20Cl
 
 unset LD_LIBRARY_PATH
 WINEPREFIX=~/.local/share/fusion360 \
-PROTONPATH=~/.local/share/Steam/compatibilitytools.d/GE-Proton11-16-x86_64 \
+PROTONPATH=~/.local/share/Steam/compatibilitytools.d/GE-Proton11-17-x86_64 \
 GAMEID=umu-default \
 WINEDLLOVERRIDES="mscoree,mshtml,webview2=disabled" \
 umu-run ~/Downloads/fusion-client-downloader.exe --quiet
