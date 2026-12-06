@@ -59,7 +59,7 @@ From then on, start it from the menu or with `fusion360`.
 
 - A "sign-in failed" dialog may appear afterwards: ignore it, Fusion is signed in.
 - Hybrid mode only: signing in on NVIDIA can crash GNOME, so the launcher does the first
-  sign-in on the Intel GPU automatically.
+  sign-in on the Intel GPU automatically. Hybrid mode not recommended because it can crash the session as mentioned above.
 
 ## Use
 
