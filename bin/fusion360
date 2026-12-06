@@ -87,7 +87,15 @@ if [ -z "${FUSION_WAYLAND+x}" ]; then
       fi ;;
   esac
 fi
-if [ -z "$OPTS" ] && [ -z "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ] && [ "${1:-}" = "" ]; then
+# Is there an Intel GPU at all? Not on laptops set to Discrete (dGPU only) in the BIOS.
+has_intel_gpu() {
+  local d
+  for d in /sys/class/drm/card[0-9]*/device/driver; do
+    case "$(basename "$(readlink -f "$d")")" in i915|xe) return 0 ;; esac
+  done
+  return 1
+}
+if [ -z "$OPTS" ] && [ -z "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ] && [ "${1:-}" = "" ] && has_intel_gpu; then
   FUSION_GPU=intel
   echo "fusion360: first start - using the Intel GPU for sign-in (sign in, close Fusion, then: fusion360 --kill)"
 fi
