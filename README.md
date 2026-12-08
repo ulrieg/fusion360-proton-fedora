@@ -72,6 +72,11 @@ From then on, start it from the menu or with `fusion360`.
 | `FUSION_WAYLAND=0 fusion360` | XWayland fallback |
 | `FUSION_GPU=intel` / `nvidia fusion360` | choose the GPU (hybrid laptops) |
 
+**Drawings** (+ → New Drawing) work: the launcher sets `HideWineExports` in the prefix once and
+`VKD3D_FEATURE_LEVEL=11_0` on every start. Trade-offs: Fusion can no longer detect that it runs
+on Wine (Autodesk's own Wine workarounds are off), and DirectX 12 is capped at feature level 11_0.
+Why, and how to undo: `drawings.md` on the docs branch.
+
 Closing Fusion ends all its background processes after about 10 seconds. Logs of menu starts:
 `~/.cache/fusion360-proton/launch.log`.
 

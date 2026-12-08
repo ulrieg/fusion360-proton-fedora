@@ -61,6 +61,10 @@ export WINEDLLOVERRIDES="bcp47langs="   # known Fusion crash workaround
 # (the "P" of tooltip titles like Press Pull). Qt's own FreeType engine fixes that.
 # Other choices: FUSION_QT_FONTENGINE=native (DirectWrite) or gdi. An explicit QT_QPA_PLATFORM wins.
 export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-windows:fontengine=${FUSION_QT_FONTENGINE:-freetype}}"
+# Drawings (+ > New Drawing): the drawing engine's DirectX 12 renderer crashes under vkd3d-proton
+# (a texture format the NVIDIA driver can't create). Capping D3D12 at feature level 11_0 makes the
+# engine use its DirectX 11 renderer instead. Fusion itself draws with OpenGL, so it isn't affected.
+export VKD3D_FEATURE_LEVEL="${VKD3D_FEATURE_LEVEL:-11_0}"
 
 # Fusion's options file: missing until Fusion has run once (also used by force_opengl below)
 OPTS="$(find "$PREFIX/pfx/drive_c/users" \
@@ -147,6 +151,19 @@ force_opengl() {
   echo "fusion360: graphics driver set to OpenGL"
 }
 
+# Drawings: Autodesk's IPC library (AcIpc) switches to a "Wine mode" when it finds wine_get_version,
+# and in that mode Fusion waits forever for the drawing engine (endless spinner). Wine-staging's
+# HideWineExports setting hides that function, so AcIpc uses its normal Windows path.
+# Set once per prefix; the prefix exists after the first start.
+hide_wine_exports() {
+  local reg="$PREFIX/pfx/user.reg"
+  [ -f "$reg" ] || return 0
+  grep -q '^"HideWineExports"="Y"' "$reg" && return 0
+  WINEPREFIX="$PREFIX/pfx" WINEDEBUG=-all "$PROTONPATH/files/bin/wine" \
+    reg add 'HKCU\Software\Wine' /v HideWineExports /d Y /f >/dev/null 2>&1 \
+    && echo "fusion360: HideWineExports set (needed for Drawings)"
+}
+
 case "${1:-}" in
   --winecfg)
     exec umu-run winecfg ;;
@@ -164,6 +181,7 @@ case "${1:-}" in
     EXE="$(find "$PREFIX/pfx/drive_c" -name AdskIdentityManager.exe -print -quit)" ;;
   *)
     force_opengl
+    hide_wine_exports
     # Fusion lives in .../webdeploy/production/<hash>/ (per-user AppData).
     # Each update adds a new <hash> folder, so pick the newest exe.
     EXE="$(find "$PREFIX/pfx/drive_c" -path '*/webdeploy/production/*/Fusion360.exe' \
