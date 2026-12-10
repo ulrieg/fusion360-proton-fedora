@@ -9,7 +9,7 @@
 # Overrides per run, without editing this file:
 #   FUSION_WAYLAND=0 fusion360      force XWayland mode (Wine X11 driver)
 #   FUSION_WAYLAND=1 fusion360      force native Wayland, even on the first start
-#   FUSION_GPU=intel fusion360      run on the Intel iGPU instead of the NVIDIA GPU
+#   FUSION_GPU=igpu fusion360       run on the integrated GPU (Intel or AMD) instead of NVIDIA
 #   FUSION_OPENGL=0 fusion360       don't force OpenGL (to test DirectX 11)
 #   PROTON_VERSION=<other> FUSION_PREFIX=<prefix> fusion360   test another Proton / prefix
 #
@@ -73,8 +73,8 @@ OPTS="$(find "$PREFIX/pfx/drive_c/users" \
 
 # Choose Wayland or XWayland, unless FUSION_WAYLAND was given explicitly.
 # - A sign-in link follows the mode and GPU of the running Fusion (same Wine session).
-# - The first start (and its sign-in) runs on the Intel iGPU: on NVIDIA, Fusion's sign-in window
-#   crashes GNOME Shell (NVIDIA -> Intel frame hand-off). Every later start uses NVIDIA.
+# - The first start (and its sign-in) runs on the integrated GPU: on NVIDIA, Fusion's sign-in window
+#   can crash GNOME Shell (NVIDIA -> iGPU frame hand-off). Every later start uses NVIDIA.
 RUNNING_ENV=""
 if [[ "${1:-}" == adskidmgr:* ]]; then
   RUNNING="$(pgrep -f Fusion360.exe | head -n1)"
@@ -91,23 +91,26 @@ if [ -z "${FUSION_WAYLAND+x}" ]; then
       fi ;;
   esac
 fi
-# Is there an Intel GPU at all? Not on laptops set to Discrete (dGPU only) in the BIOS.
-has_intel_gpu() {
+# Which GPU drivers are loaded? An iGPU is missing on laptops set to Discrete (dGPU only) in the BIOS.
+gpu_drivers() {
   local d
-  for d in /sys/class/drm/card[0-9]*/device/driver; do
-    case "$(basename "$(readlink -f "$d")")" in i915|xe) return 0 ;; esac
-  done
-  return 1
+  for d in /sys/class/drm/card[0-9]*/device/driver; do basename "$(readlink -f "$d")"; done
 }
-if [ -z "$OPTS" ] && [ -z "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ] && [ "${1:-}" = "" ] && has_intel_gpu; then
-  FUSION_GPU=intel
-  echo "fusion360: first start - using the Intel GPU for sign-in (sign in, close Fusion, then: fusion360 --kill)"
+has_igpu()   { gpu_drivers | grep -qx -E 'i915|xe|amdgpu'; }
+has_nvidia() { gpu_drivers | grep -qx nvidia; }
+# No NVIDIA GPU at all (Intel/AMD-only machine): always use the integrated/Mesa path.
+if [ -z "${FUSION_GPU+x}" ] && ! has_nvidia; then
+  FUSION_GPU=igpu
+fi
+if [ -z "$OPTS" ] && [ -z "$RUNNING_ENV" ] && [ -z "${FUSION_GPU+x}" ] && [ "${1:-}" = "" ] && has_igpu; then
+  FUSION_GPU=igpu
+  echo "fusion360: first start - using the integrated GPU for sign-in (sign in, close Fusion, then: fusion360 --kill)"
 fi
 if [ "${FUSION_WAYLAND:-1}" = 1 ]; then
   export PROTON_ENABLE_WAYLAND=1        # Wine's Wayland driver instead of X11/XWayland
 fi
 
-# Run on the NVIDIA RTX GPU, not the Intel integrated GPU (hybrid laptop / PRIME offload).
+# Run on the NVIDIA RTX GPU, not the integrated GPU (hybrid laptop / PRIME offload).
 # No EGL vendor override: inside the container the runtime sets up the NVIDIA driver itself.
 if [ "${FUSION_GPU:-nvidia}" = nvidia ]; then
   export __NV_PRIME_RENDER_OFFLOAD=1
@@ -115,13 +118,14 @@ if [ "${FUSION_GPU:-nvidia}" = nvidia ]; then
   export __VK_LAYER_NV_optimus=NVIDIA_only      # Vulkan: only show the NVIDIA GPU
   export DXVK_FILTER_DEVICE_NAME="NVIDIA"       # DirectX 11 mode: DXVK picks the NVIDIA GPU
 else
-  # Intel iGPU only. NVIDIA's EGL is picked even without PRIME variables (Wayland mode uses EGL),
-  # so let EGL see only Mesa's driver.
-  export FUSION_GPU=intel                        # so a sign-in link uses the same GPU
+  # Integrated GPU only (Intel or AMD; any value other than nvidia, e.g. igpu/intel/amd).
+  # NVIDIA's EGL is picked even without PRIME variables (Wayland mode uses EGL),
+  # so let EGL see only Mesa's driver. NVIDIA is hidden from Vulkan, so DXVK picks the iGPU itself.
+  export FUSION_GPU                              # so a sign-in link uses the same GPU
   export __GLX_VENDOR_LIBRARY_NAME=mesa
   export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
   export __VK_LAYER_NV_optimus=non_NVIDIA_only
-  export DXVK_FILTER_DEVICE_NAME="Intel"
+  unset DXVK_FILTER_DEVICE_NAME
 fi
 
 # Force Fusion's graphics driver to OpenGL: DirectX 11 gives white flashes under Proton

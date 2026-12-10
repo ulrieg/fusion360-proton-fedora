@@ -14,8 +14,11 @@ Tested on Fedora 44, GNOME 50, NVIDIA RTX 4060 laptop, GE-Proton11-17.
 sudo dnf install xorg-x11-drv-nvidia-libs.i686 curl git make python3
 ```
 
-On a hybrid laptop (NVIDIA + Intel), set the BIOS GPU mode to **Discrete**: in hybrid mode
-GNOME runs on the Intel GPU, which can run out of memory and crash the session.
+On a hybrid laptop (NVIDIA + Intel/AMD), set the BIOS GPU mode to **Discrete**. In hybrid mode
+`fusion360` still renders on NVIDIA (fastest 3D), but GNOME runs on the integrated GPU. Windows
+drawn by a helper process (drawings, the sign-in page) reach GNOME as buffers in NVIDIA's VRAM,
+which the integrated GPU can't read, so GNOME crashes. A fix for GE-Proton is in progress.
+No Discrete option? Use `FUSION_GPU=igpu fusion360`: no crash, but slower 3D.
 
 **2. GE-Proton** (11-17 or later, it has the native Wayland fixes for Fusion):
 
@@ -59,7 +62,7 @@ From then on, start it from the menu or with `fusion360`.
 
 - A "sign-in failed" dialog may appear afterwards: ignore it, Fusion is signed in.
 - Hybrid mode only: signing in on NVIDIA can crash GNOME, so the launcher does the first
-  sign-in on the Intel GPU automatically. Hybrid mode not recommended because it can crash the session as mentioned above.
+  sign-in on the integrated GPU automatically (same cause as above).
 
 ## Use
 
@@ -70,7 +73,7 @@ From then on, start it from the menu or with `fusion360`.
 | `fusion360-check` | find what's broken |
 | `fusion360 --winecfg` / `--winetricks <verbs>` | Wine settings / components |
 | `FUSION_WAYLAND=0 fusion360` | XWayland fallback |
-| `FUSION_GPU=intel` / `nvidia fusion360` | choose the GPU (hybrid laptops) |
+| `FUSION_GPU=igpu` / `nvidia fusion360` | choose the GPU (hybrid laptops; `igpu` = Intel or AMD) |
 
 **Drawings** (+ → New Drawing) work: the launcher sets `HideWineExports` in the prefix once and
 `VKD3D_FEATURE_LEVEL=11_0` on every start. Trade-offs: Fusion can no longer detect that it runs
