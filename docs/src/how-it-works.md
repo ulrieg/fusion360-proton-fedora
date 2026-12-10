@@ -57,8 +57,8 @@ DXVK_FILTER_DEVICE_NAME=NVIDIA       # DirectX 11 via DXVK
 
 The menu entry also sets `PrefersNonDefaultGPU=true`.
 
-`FUSION_GPU=intel fusion360` runs Fusion on the Intel iGPU instead. Wayland mode draws through
-EGL, and NVIDIA's EGL is picked even without the PRIME variables, so Intel mode also sets
+`FUSION_GPU=igpu fusion360` runs Fusion on the integrated GPU (Intel or AMD) instead. Wayland mode draws through
+EGL, and NVIDIA's EGL is picked even without the PRIME variables, so iGPU mode also sets
 `__EGL_VENDOR_LIBRARY_FILENAMES=…/50_mesa.json` (EGL sees only Mesa). Check with `nvidia-smi`:
 no `Fusion360.exe`.
 

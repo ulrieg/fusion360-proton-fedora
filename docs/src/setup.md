@@ -103,14 +103,14 @@ fusion360
 - With Fusion open, `fusion360-check` should say *Fusion is running on the NVIDIA GPU*.
 
 If Fusion asks you to sign in again later (signed out, login expired), do it on the Intel GPU:
-`fusion360 --kill`, `FUSION_GPU=intel fusion360`, sign in, close, `fusion360 --kill`.
+`fusion360 --kill`, `FUSION_GPU=igpu fusion360`, sign in, close, `fusion360 --kill`.
 
 ## Daily use
 
 | Command | Does |
 |---|---|
 | `fusion360` / menu entry | start Fusion (native Wayland) |
-| `FUSION_GPU=intel fusion360` | start on the Intel GPU (sign-in again; slower 3D) |
+| `FUSION_GPU=igpu fusion360` | start on the integrated GPU, Intel or AMD (sign-in again; slower 3D) |
 | `FUSION_WAYLAND=0 fusion360` | XWayland mode (emergency fallback, not used automatically) |
 | `FUSION_QT_FONTENGINE=native fusion360` | Qt's default text engine (to compare clipped text) |
 | `fusion360 --winecfg` | Wine settings |

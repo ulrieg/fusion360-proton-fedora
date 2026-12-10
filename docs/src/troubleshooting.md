@@ -30,7 +30,7 @@
 | Boxes over other apps / Firefox | XWayland mode only — use the default (native Wayland) |
 | Wayland mode: 3D view black after resize or "+" | Wine-Wayland driver; wait, or switch tab and back. Keep Fusion maximised |
 | Can't drag Fusion to the other screen (XWayland) | Super+Shift+←/→, or use the default Wayland mode |
-| Whole desktop logs out; journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | NVIDIA → Intel frame hand-off in Wayland mode (sign-in window, DirectX 11). The launcher does the first start on the Intel GPU; re-sign-in: `FUSION_GPU=intel fusion360`; if it happens in daily use: `FUSION_GPU=intel` (no crash, slower 3D) or `FUSION_WAYLAND=0`. Tracked: [Mesa #16162](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16162) (iris aborts after 16 s of ENOMEM), [GE-Proton #975](https://github.com/GloriousEggroll/proton-ge-custom/issues/975) |
+| Whole desktop logs out (hybrid mode); journal: `intel: the execbuf ioctl keeps returning ENOMEM`, then GNOME Shell `SIGABRT` in `_iris_batch_flush` | A helper process (drawing view, sign-in page) hands GNOME buffers in NVIDIA's VRAM, which the integrated GPU can't read (see the fix log, 2026-12-10). Set the BIOS to Discrete, or `FUSION_GPU=igpu fusion360` (no crash, slower 3D). GE-Proton fix in progress |
 | Fusion still on XWayland although started with `fusion360` | an earlier `FUSION_WAYLAND=0` session is still running: `fusion360 --kill`, start again. `fusion360-check` shows the running mode |
 | Windows-style title bar + thin white border (Wayland mode) | drawn by Wine on GNOME; no fix yet (Wine bugs 56726, 58271) — see [How it works](how-it-works.md#wayland) |
 | GNOME "not responding" while Fusion loads | `gsettings set org.gnome.mutter check-alive-timeout 20000` |
@@ -69,6 +69,17 @@ The repo is the source of truth; `./install.sh` regenerates the installed copies
 ## Fix log
 
 Newest first.
+
+**2026-12-10 — Real cause of the hybrid-mode GNOME crashes.** Not Mesa and not real memory
+pressure. Windows drawn by another process (the drawing engine `AcCoreConsole.exe`, WebView2's
+sign-in page) go through GE-Proton's cross-process rendering patches, which put the frames in
+NVIDIA's VRAM and hand them to GNOME directly. GNOME runs on the integrated GPU, which can't read
+VRAM: nvidia-drm answers with `-ENOMEM` (bpftrace: 160 failures in `get_sg_table`), Mesa iris
+retries, then aborts GNOME Shell. Normal windows (the 3D view) are fine, because NVIDIA's driver
+copies them to system RAM itself. Reproduced without Wine with a small Vulkan program. Fix:
+put those buffers in system RAM when GNOME runs on another GPU (tested, drawings no longer
+crash); sent to GE-Proton. Until it ships: BIOS on Discrete, or `FUSION_GPU=igpu`. The entry of
+2026-12-03 below blamed Mesa; Mesa only makes it fatal.
 
 **2026-12-03 — Cause of the GNOME Shell crashes.** 5 crashes today (4 at sign-in in Wayland
 mode, 1 in daily use with DirectX 11). Each: `intel: the execbuf ioctl keeps returning ENOMEM`,

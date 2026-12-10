@@ -1,55 +1,10 @@
-# Fusion 360 on Fedora 44 (GNOME · Wayland · NVIDIA hybrid laptop)
+# fusion360-proton-fedora: docs
 
-Run Autodesk Fusion on Fedora 44 Workstation with GE-Proton11-17 and Wine's native Wayland
-driver, on the NVIDIA GPU of a hybrid laptop.
+This branch holds only the documentation: how the setup works, troubleshooting and the fix log.
+To install and run Fusion, use the [`main` branch](https://github.com/ulrieg/fusion360-proton-fedora/tree/main).
 
-> **Native Wayland fixes are in GE-Proton11-17.** The fixes for the black or frozen 3D view and the pop-up freeze when moving Fusion to another screen are included in GE-Proton11-17, which this setup now uses.
-
-> **Unsupported workaround.** Updates can break it — the docs explain how to find and fix what broke.
-
-```text
-RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-17 → Wine prefix → Fusion → Wine Wayland driver → GNOME
-```
-
-## Documentation
-
-| Page | Contents |
-|---|---|
-| [Introduction](docs/src/introduction.md) | status, changes from the original guide |
-| [Setup](docs/src/setup.md) | prerequisites, install, first start, daily use |
-| [How it works](docs/src/how-it-works.md) | prefix, launcher, NVIDIA, graphics, Wayland, sign-in |
-| [Troubleshooting & maintenance](docs/src/troubleshooting.md) | known problems, safe testing, git, fix log |
-
-Read as a book: `sudo dnf install mdbook && mdbook serve docs --open`.
-Diagrams: `docs/how-it-works.drawio`. Open issues: [TODO.md](TODO.md).
-
-## Quick reference
+Read the pages in `docs/src/`, or build the book with [mdBook](https://rust-lang.github.io/mdBook/):
 
 ```bash
-./install.sh          # install/refresh launcher, menu entry, sign-in handler, icon
-fusion360             # start Fusion (native Wayland)
-FUSION_GPU=intel fusion360   # Intel GPU (sign in again)
-fusion360 --winecfg   # Wine settings
-fusion360 --kill      # stop a hung Fusion
-fusion360-check       # find what's broken
+mdbook serve docs --open
 ```
-
-## Layout
-
-```text
-bin/fusion360            launcher
-bin/fusion360-check      health check
-applications/*.desktop   menu entry + adsk:// / adskidmgr:// handler (templates)
-install.sh               installs the above into ~/.local
-docs/                    mdBook, diagrams
-TODO.md                  open issues and next steps
-```
-
-## Acknowledgements
-
-Based on **coolio986's** [Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma](https://github.com/coolio986/Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma)
-(GPL-3.0). Changes are listed in the [Introduction](docs/src/introduction.md).
-
-## License
-
-GPL-3.0 — see [LICENSE](LICENSE).

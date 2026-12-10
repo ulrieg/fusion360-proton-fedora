@@ -34,7 +34,7 @@ RTX 4060 → NVIDIA driver → umu-launcher → GE-Proton11-17 → Wine prefix �
 |---|---|
 | Install, sign-in, modelling (OpenGL, forced by the launcher) | DirectX 11: white flashes — not used |
 | Runs on the NVIDIA GPU, native Wayland: no boxes, multi-screen | 3D view black for a while on resize / "+" |
-| Sign-in on the Intel GPU (`FUSION_GPU=intel`) | Sign-in on NVIDIA crashes GNOME Shell — avoided automatically |
+| Sign-in on the integrated GPU (`FUSION_GPU=igpu`) | Sign-in on NVIDIA crashes GNOME Shell in hybrid mode — avoided automatically |
 
 Open issues and next steps are in `TODO.md` at the repo root.
 
