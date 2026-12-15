@@ -74,7 +74,7 @@ Run only one Fusion at a time: a second one fails with "Unable to sign in".
 ## Status
 
 - **Works:** design, 3D view, sign-in, both GPU modes on hybrid laptops (no BIOS change needed
-  since GE-Proton11-18), + → New Design.
+  since GE-Proton11-19), + → New Design.
 - **Drawings** (+ → New Drawing) open, but are hard to use on stock GE: AutoCAD's Dynamic Input
   box opens in the middle of the screen and takes the mouse. A fix has been submitted to
   GE-Proton, hopefully in 11-20.
