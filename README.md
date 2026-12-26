@@ -68,8 +68,14 @@ afterwards: ignore it, Fusion is signed in.
 
 Run only one Fusion at a time: a second one fails with "Unable to sign in".
 
-**New GE-Proton release:** install it as in step 2, set `PROTON_RELEASE` in `bin/fusion360` and
-`bin/fusion360-check`, then run `./install.sh`.
+**New GE-Proton release:** install it as in step 2, then pull the latest version of this project:
+
+```bash
+git pull && ./install.sh
+```
+
+If the project hasn't moved to that release yet, set `PROTON_RELEASE` yourself in `bin/fusion360`
+and `bin/fusion360-check`, then run `./install.sh`.
 
 **Remove old GE-Proton versions:** start Fusion once on the new release first, then list what's
 installed:
