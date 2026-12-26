@@ -197,6 +197,9 @@ esac
 # Sign-in links run alongside the running Fusion: hand over to umu-run as before.
 [ "${1:-}" = "" ] || exec umu-run "$EXE" "$@"
 
+# Fusion's updater needs this taskbar folder; without it updates fail at 98% ("path not found").
+mkdir -p "$PREFIX/pfx/drive_c/users/steamuser/AppData/Roaming/Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar"
+
 # Fusion leaves Autodesk background services (ADPClientService.exe) running after its window is
 # closed. They keep the Wine session alive (wineserver keeps the CPU busy) and umu-run waiting.
 # So watch Fusion360.exe itself: once it has exited and stayed gone for 10 s (an update may
