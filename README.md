@@ -4,7 +4,7 @@ Run Autodesk Fusion on Fedora with umu-launcher, GE-Proton and Wine's native Way
 an NVIDIA GPU. No Steam needed. Stable enough for daily use, but an unsupported workaround:
 updates can break it.
 
-Tested on Fedora 44, GNOME 50, NVIDIA RTX 4060 laptop (discrete and hybrid mode), GE-Proton11-19.
+Tested on Fedora 44, GNOME 50, NVIDIA RTX 4060 laptop (discrete and hybrid mode), GE-Proton11-20.
 
 ## Install
 
@@ -14,10 +14,10 @@ Tested on Fedora 44, GNOME 50, NVIDIA RTX 4060 laptop (discrete and hybrid mode)
 sudo dnf install xorg-x11-drv-nvidia-libs.i686 curl git make python3
 ```
 
-**2. GE-Proton** (11-19 or later: it has the Wayland and hybrid-GPU fixes for Fusion):
+**2. GE-Proton** (11-20 or later: it has the Wayland and hybrid-GPU fixes for Fusion):
 
 ```bash
-V=GE-Proton11-19
+V=GE-Proton11-20
 mkdir -p ~/.local/share/Steam/compatibilitytools.d && cd /tmp
 curl -LO https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$V/$V-x86_64.tar.gz
 tar -xf $V-x86_64.tar.gz -C ~/.local/share/Steam/compatibilitytools.d/
@@ -71,13 +71,28 @@ Run only one Fusion at a time: a second one fails with "Unable to sign in".
 **New GE-Proton release:** install it as in step 2, set `PROTON_RELEASE` in `bin/fusion360` and
 `bin/fusion360-check`, then run `./install.sh`.
 
+**Remove old GE-Proton versions:** start Fusion once on the new release first, then list what's
+installed:
+
+```bash
+ls ~/.local/share/Steam/compatibilitytools.d/
+```
+
+Remove the ones you no longer need, using the name exactly as listed:
+
+**e.g.**
+```bash
+rm -r ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-19-x86_64
+```
+
+Keep the version set in `PROTON_RELEASE`, and any that Steam games still use.
+
 ## Status
 
 - **Works:** design, 3D view, sign-in, both GPU modes on hybrid laptops (no BIOS change needed
   since GE-Proton11-19), + → New Design.
-- **Drawings** (+ → New Drawing) open, but are hard to use on stock GE: AutoCAD's Dynamic Input
-  box opens in the middle of the screen and takes the mouse. A fix has been submitted to
-  GE-Proton, hopefully in 11-20.
+- **Drawings** (+ → New Drawing) work since GE-Proton11-20. On older releases, AutoCAD's Dynamic
+  Input box opens in the middle of the screen and takes the mouse.
 - The launcher sets two settings for drawings (Fusion can't detect Wine, DirectX 12 capped at
   feature level 11_0): why and how to undo in `drawings.md` on the docs branch.
 
