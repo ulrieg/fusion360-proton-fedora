@@ -82,7 +82,7 @@ Remove the ones you no longer need, using the name exactly as listed:
 
 **e.g.**
 ```bash
-rm -r ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-19-x86_64
+rm -rf ~/.local/share/Steam/compatibilitytools.d/GE-Proton11-19-x86_64
 ```
 
 Keep the version set in `PROTON_RELEASE`, and any that Steam games still use.
