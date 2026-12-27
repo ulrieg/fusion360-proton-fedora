@@ -34,6 +34,7 @@ cd ~/src/umu-launcher && git checkout "$(git describe --tags --abbrev=0)"
 **4. Fusion** (about half an hour, often silent; when Fusion opens, close it without signing in):
 
 ```bash
+V=GE-Proton11-20
 curl -fL 'https://dl.appstreaming.autodesk.com/production/installers/Fusion%20Client%20Downloader.exe' \
   -o ~/Downloads/fusion-client-downloader.exe
 WINEPREFIX=~/.local/share/fusion360 GAMEID=umu-default \
