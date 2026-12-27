@@ -108,6 +108,9 @@ from `bin/fusion360`. How it works, troubleshooting and the fixes sent to GE-Pro
 
 ## Credits
 
-Based on **coolio986's**
-[Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma](https://github.com/coolio986/Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma).
+- **coolio986:** this project is based on
+  [Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma](https://github.com/coolio986/Fusion-360-on-Fedora-43-Wayland-with-KDE-Plasma).
+- **Cryinkfly** and contributors:
+  [Autodesk-Fusion-360-on-Linux](https://codeberg.org/cryinkfly/Autodesk-Fusion-360-on-Linux)
+  
 License: GPL-3.0, see [LICENSE](LICENSE).
